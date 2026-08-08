@@ -1,0 +1,24 @@
+import dotenv from 'dotenv';
+
+dotenv.config();
+
+const requiredEnvVars = [
+  'DATABASE_URL',
+  'JWT_SECRET',
+];
+
+for (const envVar of requiredEnvVars) {
+  if (!process.env[envVar]) {
+    throw new Error(`Environment variable ${envVar} is required but not set`);
+  }
+}
+
+export const env = {
+  DATABASE_URL: process.env.DATABASE_URL as string,
+  JWT_SECRET: process.env.JWT_SECRET as string,
+  JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN ?? '7d',
+  PORT: parseInt(process.env.PORT ?? '3000', 10),
+  CORS_ORIGIN: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
+  UPLOAD_DIR: process.env.UPLOAD_DIR ?? 'uploads',
+  NODE_ENV: process.env.NODE_ENV ?? 'development',
+};
