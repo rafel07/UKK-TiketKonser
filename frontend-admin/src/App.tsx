@@ -3,6 +3,7 @@ import { Layout as AdminLayout } from './components/Layout/Layout';
 import { CustomerLayout } from './components/CustomerLayout/CustomerLayout';
 import { Dashboard as AdminDashboard } from './pages/Dashboard/Dashboard';
 import { Home } from './pages/Home/Home';
+import { EventDetail } from './pages/EventDetail/EventDetail';
 import { Login } from './pages/Auth/Login';
 import { Register } from './pages/Auth/Register';
 import './index.css';
@@ -14,7 +15,7 @@ function App() {
         {/* Customer Routes */}
         <Route path="/" element={<CustomerLayout />}>
           <Route index element={<Home />} />
-          {/* Add more customer routes like /events/:id later */}
+          <Route path="events/:id" element={<EventDetail />} />
         </Route>
         
         {/* Auth Routes (No layout) */}
