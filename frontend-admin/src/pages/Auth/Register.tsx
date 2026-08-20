@@ -1,7 +1,14 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import './Auth.css';
 
 export function Register() {
+  const navigate = useNavigate();
+
+  const handleRegister = (e: React.FormEvent) => {
+    e.preventDefault();
+    navigate('/');
+  };
+
   return (
     <div className="auth-container">
       <div className="auth-split-image">
@@ -25,18 +32,18 @@ export function Register() {
             <p>Daftar untuk mulai membeli tiket event</p>
           </div>
 
-          <form className="auth-form">
+          <form className="auth-form" onSubmit={handleRegister}>
             <div className="form-group">
               <label className="form-label">Nama Lengkap</label>
-              <input type="text" className="form-control bg-light" placeholder="Masukkan nama Anda" />
+              <input type="text" className="form-control bg-light" placeholder="Masukkan nama Anda" required />
             </div>
             <div className="form-group">
               <label className="form-label">Email Address</label>
-              <input type="email" className="form-control bg-light" placeholder="nama@email.com" />
+              <input type="email" className="form-control bg-light" placeholder="nama@email.com" required />
             </div>
             <div className="form-group">
               <label className="form-label">Password</label>
-              <input type="password" className="form-control bg-light" placeholder="Buat password (min. 8 karakter)" />
+              <input type="password" className="form-control bg-light" placeholder="Buat password (min. 8 karakter)" required />
             </div>
             
             <button type="submit" className="btn btn-warning w-100 mb-4 mt-4">Buat Akun Sekarang</button>

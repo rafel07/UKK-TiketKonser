@@ -1,7 +1,14 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import './Auth.css';
 
 export function Login() {
+  const navigate = useNavigate();
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    navigate('/');
+  };
+
   return (
     <div className="auth-container">
       <div className="auth-split-image">
@@ -25,14 +32,14 @@ export function Login() {
             <p>Masuk ke akun Anda untuk melanjutkan</p>
           </div>
 
-          <form className="auth-form">
+          <form className="auth-form" onSubmit={handleLogin}>
             <div className="form-group">
               <label className="form-label">Email Address</label>
-              <input type="email" className="form-control bg-light" placeholder="nama@email.com" />
+              <input type="email" className="form-control bg-light" placeholder="nama@email.com" required />
             </div>
             <div className="form-group">
               <label className="form-label">Password</label>
-              <input type="password" className="form-control bg-light" placeholder="Masukkan password Anda" />
+              <input type="password" className="form-control bg-light" placeholder="Masukkan password Anda" required />
             </div>
             
             <div className="flex justify-between items-center mb-4">
