@@ -40,3 +40,12 @@ export const getMe = async (
     next(error);
   }
 };
+
+// JWT is stateless; the client removes its token after receiving this response.
+export const logout = async (
+  _req: Request,
+  res: Response,
+  _next: NextFunction
+): Promise<void> => {
+  sendSuccess(res, 'Logout berhasil');
+};

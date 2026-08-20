@@ -128,8 +128,8 @@ export const createOrderService = async (userId: number, data: CreateOrderInput)
 
     // Buat payment awal
     await conn.execute(
-      'INSERT INTO payments (order_id, payment_status) VALUES (?, ?)',
-      [orderId, 'PENDING']
+      'INSERT INTO payments (order_id, payment_method, payment_status) VALUES (?, ?, ?)',
+      [orderId, 'TRANSFER', 'PENDING']
     );
 
     await conn.commit();

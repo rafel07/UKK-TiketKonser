@@ -6,6 +6,9 @@ import {
   updateEvent,
   deleteEvent,
   closeSale,
+  searchEvents,
+  getUpcomingEvents,
+  getFeaturedEvents,
 } from '../controllers/event.controller';
 import { authenticate } from '../middlewares/auth.middleware';
 import { authorize } from '../middlewares/role.middleware';
@@ -16,6 +19,11 @@ const router = Router();
 
 // GET /api/events — Public
 router.get('/', getAllEvents);
+
+// Specific routes must be registered before /:id.
+router.get('/search', searchEvents);
+router.get('/upcoming', getUpcomingEvents);
+router.get('/featured', getFeaturedEvents);
 
 // GET /api/events/:id — Public
 router.get('/:id', getEventById);

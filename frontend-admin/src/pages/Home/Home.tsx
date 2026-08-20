@@ -198,9 +198,9 @@ export function Home() {
       <section className="features-section">
         <div className="feature-item glass">
           <div className="feature-icon bg-blue">
-            <svg width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <svg width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4 -4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
           </div>
-          <h3>Pembayaran 100% Aman</h3>
+          <h3>Pembayaran benar 100% Aman</h3>
           <p>Kami menjamin keamanan semua transaksi dengan sistem enkripsi tingkat bank yang canggih.</p>
         </div>
         <div className="feature-item glass">

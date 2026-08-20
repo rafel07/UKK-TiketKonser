@@ -190,3 +190,141 @@ CREATE TABLE payments (
 
     INDEX idx_payments_status (payment_status)
 );
+
+-- ============================================
+-- 8. ORGANIZERS
+-- ============================================
+
+CREATE TABLE organizers (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id INT UNSIGNED NOT NULL UNIQUE,
+    name VARCHAR(150) NOT NULL,
+    description TEXT NULL,
+    logo VARCHAR(500) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_organizers_user
+        FOREIGN KEY (user_id) REFERENCES users(id)
+        ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
+-- ============================================
+-- 9. VENUES
+-- ============================================
+
+CREATE TABLE venues (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(200) NOT NULL,
+    address VARCHAR(255) NOT NULL,
+    city VARCHAR(100) NOT NULL,
+    country VARCHAR(100) NOT NULL DEFAULT 'Indonesia',
+    latitude DECIMAL(10,7) NULL,
+    longitude DECIMAL(10,7) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_venues_city (city)
+);
+
+-- ============================================
+-- 10. EVENT METADATA
+-- ============================================
+
+ALTER TABLE events
+    ADD COLUMN organizer_id INT UNSIGNED NULL AFTER artist_id,
+    ADD COLUMN venue_id INT UNSIGNED NULL AFTER organizer_id,
+    ADD COLUMN external_id VARCHAR(150) NULL,
+    ADD COLUMN source VARCHAR(50) NULL,
+    ADD COLUMN source_url VARCHAR(500) NULL,
+    ADD COLUMN category VARCHAR(100) NULL,
+    ADD COLUMN genre VARCHAR(100) NULL,
+    ADD CONSTRAINT fk_events_organizer
+        FOREIGN KEY (organizer_id) REFERENCES organizers(id)
+        ON UPDATE CASCADE ON DELETE SET NULL,
+    ADD CONSTRAINT fk_events_venue
+        FOREIGN KEY (venue_id) REFERENCES venues(id)
+        ON UPDATE CASCADE ON DELETE SET NULL,
+    ADD UNIQUE INDEX uq_events_source_external (source, external_id),
+    ADD INDEX idx_events_category (category),
+    ADD INDEX idx_events_genre (genre);
+
+-- ============================================
+-- 11. FAVORITES
+-- ============================================
+
+CREATE TABLE favorites (
+    user_id INT UNSIGNED NOT NULL,
+    event_id INT UNSIGNED NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, event_id),
+    CONSTRAINT fk_favorites_user FOREIGN KEY (user_id) REFERENCES users(id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_favorites_event FOREIGN KEY (event_id) REFERENCES events(id)
+        ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+-- ============================================
+-- 12. PROMOS
+-- ============================================
+
+CREATE TABLE promos (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    code VARCHAR(50) NOT NULL UNIQUE,
+    description VARCHAR(255) NULL,
+    discount_type ENUM('PERCENTAGE', 'FIXED') NOT NULL,
+    discount_value DECIMAL(15,2) NOT NULL,
+    quota INT UNSIGNED NOT NULL DEFAULT 0,
+    used INT UNSIGNED NOT NULL DEFAULT 0,
+    start_at DATETIME NOT NULL,
+    end_at DATETIME NOT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT chk_promos_discount CHECK (discount_value >= 0),
+    INDEX idx_promos_active_period (is_active, start_at, end_at)
+);
+
+-- ============================================
+-- 13. E-TICKETS
+-- ============================================
+
+CREATE TABLE tickets (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ticket_code VARCHAR(80) NOT NULL UNIQUE,
+    order_id INT UNSIGNED NOT NULL,
+    event_id INT UNSIGNED NOT NULL,
+    user_id INT UNSIGNED NOT NULL,
+    ticket_category_id INT UNSIGNED NOT NULL,
+    status ENUM('VALID', 'USED', 'CANCELLED') NOT NULL DEFAULT 'VALID',
+    qr_token VARCHAR(255) NOT NULL UNIQUE,
+    used_at DATETIME NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_tickets_order FOREIGN KEY (order_id) REFERENCES orders(id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_tickets_event FOREIGN KEY (event_id) REFERENCES events(id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_tickets_user FOREIGN KEY (user_id) REFERENCES users(id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_tickets_category FOREIGN KEY (ticket_category_id) REFERENCES ticket_categories(id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    INDEX idx_tickets_user_id (user_id),
+    INDEX idx_tickets_event_id (event_id),
+    INDEX idx_tickets_status (status)
+);
+
+-- Ticket sale windows and payment provider metadata.
+ALTER TABLE ticket_categories
+    ADD COLUMN description VARCHAR(500) NULL,
+    ADD COLUMN sale_start DATETIME NULL,
+    ADD COLUMN sale_end DATETIME NULL;
+
+ALTER TABLE payments
+    ADD COLUMN provider VARCHAR(50) NULL,
+    ADD COLUMN provider_transaction_id VARCHAR(150) NULL,
+    ADD COLUMN provider_response JSON NULL,
+    ADD UNIQUE INDEX uq_payments_provider_transaction (provider, provider_transaction_id);

@@ -3,6 +3,8 @@ import pool from '../config/database';
 import { AppError } from '../middlewares/error.middleware';
 import type { EventRow, TicketCategoryRow, ArtistRow } from '../types/db.types';
 import type { CreateEventInput, UpdateEventInput } from '../schemas/event.schema';
+import { eventProvider } from './event-providers';
+import type { EventSearchParams } from './event-providers/EventProvider';
 
 // Ambil event lengkap beserta artist dan ticket categories
 const getFullEvent = async (eventId: number) => {
@@ -33,14 +35,52 @@ const getFullEvent = async (eventId: number) => {
   };
 };
 
-export const getAllEventsService = async () => {
+export const getAllEventsService = async (params: EventSearchParams = {}) => {
+  if (eventProvider) {
+    try {
+      return await eventProvider.listEvents(params);
+    } catch (error) {
+      console.error('External event provider failed, using database fallback:', error);
+    }
+  }
+
+  const conditions: string[] = [];
+  const values: Array<string | number> = [];
+  if (params.search) {
+    conditions.push('(e.title LIKE ? OR e.description LIKE ? OR a.name LIKE ? OR e.location LIKE ?)');
+    const search = `%${params.search}%`;
+    values.push(search, search, search, search);
+  }
+  if (params.city) {
+    conditions.push('e.location LIKE ?');
+    values.push(`%${params.city}%`);
+  }
+  if (params.date) {
+    conditions.push('DATE(e.event_date) = ?');
+    values.push(params.date);
+  }
+
+  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+  const allowedSorts: Record<string, string> = {
+    date_asc: 'e.event_date ASC',
+    date_desc: 'e.event_date DESC',
+    title: 'e.title ASC',
+  };
+  const orderBy = allowedSorts[params.sort ?? ''] ?? 'e.event_date ASC';
+  const page = Math.max(params.page ?? 1, 1);
+  const size = Math.min(Math.max(params.size ?? 20, 1), 100);
+  const offset = (page - 1) * size;
+
   const [events] = await pool.execute<EventRow[]>(
     `SELECT e.id, e.title, e.description, e.location, e.event_date,
-            e.image, e.sale_status, e.artist_id, e.created_at,
+            e.image, e.sale_status AS event_sale_status, e.artist_id, e.created_at,
             a.name AS artist_name, a.image AS artist_image
      FROM events e
      JOIN artists a ON e.artist_id = a.id
-     ORDER BY e.event_date ASC`
+     ${where}
+     ORDER BY ${orderBy}
+     LIMIT ? OFFSET ?`,
+    [...values, size, offset]
   );
 
   const results = await Promise.all(events.map(async (ev) => {
@@ -65,6 +105,18 @@ export const getEventByIdService = async (id: number) => {
   const event = await getFullEvent(id);
   if (!event) throw new AppError('Event tidak ditemukan', 404);
   return event;
+};
+
+export const searchEventsService = async (params: EventSearchParams) => {
+  return getAllEventsService(params);
+};
+
+export const getUpcomingEventsService = async (params: EventSearchParams = {}) => {
+  return getAllEventsService({ ...params, sort: 'date_asc', date: undefined });
+};
+
+export const getFeaturedEventsService = async (params: EventSearchParams = {}) => {
+  return getAllEventsService({ ...params, size: Math.min(params.size ?? 6, 6) });
 };
 
 export const createEventService = async (data: CreateEventInput) => {

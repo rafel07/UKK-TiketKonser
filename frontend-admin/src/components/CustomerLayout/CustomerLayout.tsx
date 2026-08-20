@@ -2,10 +2,12 @@ import { Outlet, Link, useLocation } from 'react-router-dom';
 import { Search, ShoppingCart, User, Bell, MapPin, Calendar, Menu, Sun, Moon } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import './CustomerLayout.css';
+import { RegionsModal } from '../../pages/Regions/Regions';
 
 export function CustomerLayout() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [theme, setTheme] = useState(localStorage.getItem('theme') || 'dark');
+  const [isRegionsOpen, setIsRegionsOpen] = useState(false);
   const location = useLocation();
 
   useEffect(() => {
@@ -35,15 +37,15 @@ export function CustomerLayout() {
               <div className="logo-icon-wrapper">
                 <span className="logo-icon-inner"></span>
               </div>
-              <span className="kios">Gerr</span><span className="tix text-gradient">Tiket</span>
+              <span className="kios">TixY</span>
             </Link>
             
             <nav className="customer-nav desktop-only">
               <Link to="/events" className={location.pathname === '/events' ? 'active' : ''}>
                 <Calendar size={16} /> Event
               </Link>
-              <Link to="/atraksi" className={location.pathname === '/atraksi' ? 'active' : ''}>
-                <MapPin size={16} /> Atraksi
+              <Link to="/daerah" onClick={(event) => { event.preventDefault(); setIsRegionsOpen(true); }} className={location.pathname === '/daerah' || location.pathname === '/atraksi' ? 'active' : ''}>
+                <MapPin size={16} /> Daerah
               </Link>
               <Link to="/pricing" className={location.pathname === '/pricing' ? 'active' : ''}>
                 Pricing
@@ -91,6 +93,8 @@ export function CustomerLayout() {
       <main className="customer-main">
         <Outlet />
       </main>
+
+      {isRegionsOpen && <RegionsModal onClose={() => setIsRegionsOpen(false)} />}
       
       <footer className="customer-footer">
         <div className="footer-glass-overlay"></div>
@@ -98,7 +102,7 @@ export function CustomerLayout() {
           <div className="footer-grid">
             <div className="footer-col brand-col">
               <Link to="/" className="brand-logo mb-4" style={{ display: 'flex' }}>
-                <span className="kios">Gerr</span><span className="tix text-gradient">Tiket</span>
+                <span className="kios">TixY</span>
               </Link>
               <p className="footer-desc">Platform pemesanan tiket event, konser, dan atraksi paling eksklusif di Indonesia. Temukan pengalaman tak terlupakan Anda di sini.</p>
               <div className="social-links mt-6">
@@ -150,7 +154,7 @@ export function CustomerLayout() {
         <div className="footer-divider"></div>
         
         <div className="footer-bottom">
-          <p>&copy; 2026 GerrTiket. Hak Cipta Dilindungi.</p>
+          <p>&copy; 2026 TixY. Hak Cipta Dilindungi.</p>
           <div className="footer-bottom-links">
             <a href="#">Privasi</a>
             <span className="dot-sep">•</span>

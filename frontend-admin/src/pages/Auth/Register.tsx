@@ -5,8 +5,8 @@ export function Register() {
   return (
     <div className="auth-container">
       <div className="auth-split-image">
-        <Link to="/" className="brand-logo" style={{ color: 'white' }}>
-          <span className="kios" style={{ color: 'white' }}>Gerr</span><span className="tix" style={{ color: 'var(--warning)' }}>Tiket</span>
+        <Link to="/" className="brand-logo auth-brand auth-brand-dark">
+          <span className="kios">Ti<span className="brand-x">x</span>Y</span>
         </Link>
         <div className="auth-quote">
           <h1>Satu Tiket,<br/>Berjuta Memori.</h1>
@@ -16,8 +16,8 @@ export function Register() {
       
       <div className="auth-form-wrapper">
         <div className="auth-card">
-          <Link to="/" className="brand-logo mobile-brand" style={{ color: 'var(--bg-secondary)' }}>
-            <span style={{ color: 'var(--bg-secondary)' }}>Gerr</span><span className="tix">Tiket</span>
+          <Link to="/" className="brand-logo mobile-brand auth-brand auth-brand-light">
+            <span className="kios">Ti<span className="brand-x">x</span>Y</span>
           </Link>
 
           <div className="auth-header">

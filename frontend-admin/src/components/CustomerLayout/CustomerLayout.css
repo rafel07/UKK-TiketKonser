@@ -146,12 +146,12 @@
   right: -4px;
   width: 8px;
   height: 8px;
-  background: var(--bg-primary);
+  background: var(--logo-mark-dot);
   border-radius: 50%;
 }
 
 .brand-logo .kios {
-  color: white;
+  color: var(--logo-text);
 }
 
 .brand-logo .tix {

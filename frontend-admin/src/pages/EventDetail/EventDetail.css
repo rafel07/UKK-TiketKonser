@@ -15,7 +15,7 @@
   display: flex;
   align-items: flex-end;
   padding: 4rem 2rem;
-  margin-top: -100px; /* Offset the header padding to make it full bleed */
+  margin-top: -100px; /* Offset the header padding to mae it full bleed */
   z-index: 0;
 }
 

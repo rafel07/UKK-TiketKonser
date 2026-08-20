@@ -1,14 +1,13 @@
-import { useState, useEffect } from 'react';
 import { Users, Ticket, DollarSign, Calendar, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import './Dashboard.css';
 
 export function Dashboard() {
-  const [stats, setStats] = useState({
+  const stats = {
     totalUsers: 1245,
     totalOrders: 856,
     revenue: 45200000,
     activeEvents: 12
-  });
+  };
 
   return (
     <div className="dashboard">

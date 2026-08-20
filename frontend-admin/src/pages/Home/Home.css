@@ -176,19 +176,20 @@
 
 .section-header h2 {
   font-size: 2rem;
-  color: white;
+  color: var(--text-primary);
   position: relative;
   display: inline-block;
+  padding-bottom: 0.55rem;
 }
 
 .title-accent {
   position: absolute;
-  bottom: 4px;
+  bottom: 0;
   left: 0;
-  width: 40%;
-  height: 4px;
+  width: 3rem;
+  height: 3px;
   background: var(--accent-gradient);
-  border-radius: 2px;
+  border-radius: var(--radius-full);
 }
 
 .nav-buttons {

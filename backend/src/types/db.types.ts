@@ -29,6 +29,13 @@ export interface EventRow extends RowDataPacket {
   image: string | null;
   sale_status: 'OPEN' | 'CLOSED';
   artist_id: number;
+  organizer_id?: number | null;
+  venue_id?: number | null;
+  external_id?: string | null;
+  source?: string | null;
+  source_url?: string | null;
+  category?: string | null;
+  genre?: string | null;
   created_at: Date;
   updated_at: Date;
   // joined fields
@@ -43,6 +50,9 @@ export interface TicketCategoryRow extends RowDataPacket {
   price: string; // MySQL DECIMAL returns as string
   quota: number;
   sold: number;
+  description?: string | null;
+  sale_start?: Date | null;
+  sale_end?: Date | null;
   created_at: Date;
   updated_at: Date;
   // joined fields
@@ -90,6 +100,9 @@ export interface PaymentRow extends RowDataPacket {
   payment_method: string | null;
   payment_status: 'PENDING' | 'VERIFIED' | 'REJECTED';
   payment_proof: string | null;
+  provider?: string | null;
+  provider_transaction_id?: string | null;
+  provider_response?: unknown;
   verified_at: Date | null;
   created_at: Date;
   updated_at: Date;

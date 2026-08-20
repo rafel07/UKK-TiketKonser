@@ -1,6 +1,6 @@
-# GerrTiket Mobile (Expo)
+# TixY Mobile (Expo)
 
-This folder contains a scaffolded Expo app for the GerrTiket mobile client.
+This folder contains a scaffolded Expo app for the TixY mobile client.
 
 Quick start (on your machine):
 

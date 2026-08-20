@@ -14,6 +14,9 @@
   --text-secondary: #cbd5e1;
   --text-muted: #94a3b8;
 
+  --logo-text: #f8fafc;
+  --logo-mark-dot: #0b0d1e;
+
   --accent-primary: #FDB827; /* KiosTix Yellow */
   --accent-primary-hover: #e5a522;
   --accent-secondary: #ff9800;
@@ -59,7 +62,7 @@
 }
 
 [data-theme='light'] {
-  --bg-primary: #f8faff; /* Semburat biru yang sangat halus */
+  --bg-primary: #e8edf3;
   --bg-secondary: #ffffff;
   --bg-tertiary: #f1f5f9;
   
@@ -72,6 +75,9 @@
   --text-secondary: #475569;
   --text-muted: #64748b;
 
+  --logo-text: #0f172a;
+  --logo-mark-dot: #334155;
+
   --border-glass: rgba(255, 255, 255, 0.8);
   --border-light: #e2e8f0;
   
@@ -83,12 +89,11 @@
 
 [data-theme='light'] body {
   background-color: var(--bg-primary);
-  /* Latar belakang berwarna pastel elegan layaknya macOS */
   background-image: 
-    radial-gradient(circle at 10% 0%, rgba(253, 184, 39, 0.25), transparent 35%),
-    radial-gradient(circle at 90% 10%, rgba(99, 102, 241, 0.2), transparent 40%),
-    radial-gradient(circle at 80% 90%, rgba(236, 72, 153, 0.15), transparent 40%),
-    radial-gradient(circle at 20% 90%, rgba(16, 185, 129, 0.15), transparent 40%);
+    radial-gradient(circle at 10% 0%, rgba(253, 184, 39, 0.12), transparent 35%),
+    radial-gradient(circle at 90% 10%, rgba(99, 102, 241, 0.08), transparent 40%),
+    radial-gradient(circle at 80% 90%, rgba(236, 72, 153, 0.06), transparent 40%),
+    radial-gradient(circle at 20% 90%, rgba(16, 185, 129, 0.07), transparent 40%);
   background-attachment: fixed;
 }
 

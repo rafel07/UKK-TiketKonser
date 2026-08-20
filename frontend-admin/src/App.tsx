@@ -6,6 +6,8 @@ import { Home } from './pages/Home/Home';
 import { EventDetail } from './pages/EventDetail/EventDetail';
 import { Login } from './pages/Auth/Login';
 import { Register } from './pages/Auth/Register';
+import { OrderHistory } from './pages/Orders/OrderHistory';
+import { Regions } from './pages/Regions/Regions';
 import './index.css';
 
 function App() {
@@ -16,11 +18,16 @@ function App() {
         <Route path="/" element={<CustomerLayout />}>
           <Route index element={<Home />} />
           <Route path="events/:id" element={<EventDetail />} />
+          <Route path="daerah" element={<Regions />} />
+          <Route path="atraksi" element={<Regions />} />
         </Route>
         
         {/* Auth Routes (No layout) */}
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+
+        {/* Customer order history */}
+        <Route path="/orders" element={<OrderHistory />} />
 
         {/* Admin Routes */}
         <Route path="/admin" element={<AdminLayout />}>

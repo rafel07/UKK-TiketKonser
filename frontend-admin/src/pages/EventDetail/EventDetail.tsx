@@ -14,7 +14,7 @@ export function EventDetail() {
     location: 'TENNIS INDOOR SENAYAN, JAKARTA',
     description: 'Pertarungan abad ini yang paling ditunggu-tunggu! Ammarul dan Jeka akan bertanding dalam ring Combat Showbiz 2026. Selain pertandingan utama, akan ada pertunjukan musik spektakuler dari artis papan atas. Jangan lewatkan kesempatan untuk menyaksikan sejarah secara langsung!',
     image: id === '1' ? 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?q=80&w=1200&auto=format&fit=crop' : 'https://images.unsplash.com/photo-1540039155732-68473688fb00?q=80&w=1200&auto=format&fit=crop',
-    organizer: 'GerrTiket Entertainment',
+    organizer: 'TixY Entertainment',
     categories: ['Olahraga', 'Hiburan'],
     artists: [
       { name: 'Ammarul', role: 'Main Fighter', image: 'https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?q=80&w=150&auto=format&fit=crop' },

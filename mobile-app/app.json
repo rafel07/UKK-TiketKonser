@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "GerrTiket Mobile",
+    "name": "TixY Mobile",
     "slug": "gerrtiket-mobile",
     "platforms": ["ios", "android", "web"],
     "version": "1.0.0",
