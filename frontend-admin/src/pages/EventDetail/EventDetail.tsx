@@ -1,33 +1,70 @@
+import React, { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Calendar, MapPin, Clock, Tag, Users, CheckCircle, ShieldCheck, Info } from 'lucide-react';
+import { ArrowLeft, Calendar, MapPin, Clock, Tag, Users, CheckCircle, ShieldCheck, Info, X } from 'lucide-react';
 import './EventDetail.css';
+
+const MOCK_EVENTS: Record<string, any> = {
+  '1': { title: 'Konser Nasyid Nostalgia', date: '10 OKTOBER 2026', time: '19:00 WIB', location: 'JAKARTA', image: 'https://images.unsplash.com/photo-1540039155732-68473688fb00?q=80&w=1200&auto=format&fit=crop', price: '150.000' },
+  '2': { title: 'Ajang Pencarian Bakat 2026', date: '25 OKTOBER 2026', time: '18:00 WIB', location: 'BANDUNG', image: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?q=80&w=1200&auto=format&fit=crop', price: '200.000' },
+  '3': { title: 'AMMARUL VS JEKA - COMBAT SHOWBIZ 2026', date: '29 AGUSTUS 2026', time: '19:00 WIB', location: 'TENNIS INDOOR SENAYAN, JAKARTA', image: 'https://images.unsplash.com/photo-1559815039-44d32a9e530f?q=80&w=1200&auto=format&fit=crop', price: '500.000' },
+  '4': { title: 'Lara Fest 3-OCT-26', date: '03 OKTOBER 2026', time: '15:00 WIB', location: 'SURABAYA', image: 'https://images.unsplash.com/photo-1470229722913-7c092db62220?q=80&w=1200&auto=format&fit=crop', price: '350.000' },
+  '5': { title: 'Teater Musikal Laskar Pelangi', date: '15 NOVEMBER 2026', time: '19:30 WIB', location: 'JAKARTA', image: 'https://images.unsplash.com/photo-1507676184212-d0330a15233c?q=80&w=1200&auto=format&fit=crop', price: '450.000' },
+  '6': { title: 'Standup Comedy Tour', date: '20 DESEMBER 2026', time: '20:00 WIB', location: 'BALI', image: 'https://images.unsplash.com/photo-1585699324551-f6c309eedeca?q=80&w=1200&auto=format&fit=crop', price: '250.000' }
+};
+
+const PAYMENTS = [
+  { id: 'bca', name: 'BCA Virtual Account' },
+  { id: 'mandiri', name: 'Mandiri Virtual Account' },
+  { id: 'gopay', name: 'GoPay' },
+  { id: 'qris', name: 'QRIS' },
+];
 
 export function EventDetail() {
   const { id } = useParams();
-
-  // Mock data fetching based on id
+  
+  const eventBase = MOCK_EVENTS[id || '3'] || MOCK_EVENTS['3'];
+  
   const event = {
+    ...eventBase,
     id,
-    title: id === '1' ? 'Konser Nasyid Nostalgia' : 'AMMARUL VS JEKA - COMBAT SHOWBIZ 2026',
-    date: '29 AGUSTUS 2026',
-    time: '19:00 WIB - Selesai',
-    location: 'TENNIS INDOOR SENAYAN, JAKARTA',
-    description: 'Pertarungan abad ini yang paling ditunggu-tunggu! Ammarul dan Jeka akan bertanding dalam ring Combat Showbiz 2026. Selain pertandingan utama, akan ada pertunjukan musik spektakuler dari artis papan atas. Jangan lewatkan kesempatan untuk menyaksikan sejarah secara langsung!',
-    image: id === '1' ? 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?q=80&w=1200&auto=format&fit=crop' : 'https://images.unsplash.com/photo-1540039155732-68473688fb00?q=80&w=1200&auto=format&fit=crop',
+    description: `Jangan lewatkan acara ${eventBase.title}! Akan ada pertunjukan spektakuler yang diselenggarakan khusus untuk Anda. Beli tiketnya sekarang dan saksikan sejarah secara langsung!`,
     organizer: 'GerrTiket Entertainment',
-    categories: ['Olahraga', 'Hiburan'],
+    categories: ['Hiburan', 'Eksklusif'],
     artists: [
-      { name: 'Ammarul', role: 'Main Fighter', image: 'https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?q=80&w=150&auto=format&fit=crop' },
-      { name: 'Jeka', role: 'Challenger', image: 'https://images.unsplash.com/photo-1599566150163-29194dcaad36?q=80&w=150&auto=format&fit=crop' },
-      { name: 'DJ Snake', role: 'Guest Star', image: 'https://images.unsplash.com/photo-1516280440502-85f580210777?q=80&w=150&auto=format&fit=crop' }
+      { name: 'Bintang Utama', role: 'Main Performer', image: 'https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?q=80&w=150&auto=format&fit=crop' },
+      { name: 'Special Guest', role: 'Guest Star', image: 'https://images.unsplash.com/photo-1516280440502-85f580210777?q=80&w=150&auto=format&fit=crop' }
     ],
     mapImage: 'https://images.unsplash.com/photo-1576085898323-218337e3e43c?q=80&w=800&auto=format&fit=crop',
     tickets: [
       { id: 1, name: 'VIP Ring Side', price: '2.500.000', status: 'available', benefits: ['Akses VVIP', 'Snack & Minuman', 'Kursi Terdepan', 'Meet & Greet'] },
-      { id: 2, name: 'Tribune A', price: '850.000', status: 'available', benefits: ['Kursi Bernomor', 'Pemandangan Jelas'] },
+      { id: 2, name: 'Tribune A', price: eventBase.price, status: 'available', benefits: ['Kursi Bernomor', 'Pemandangan Jelas'] },
       { id: 3, name: 'Tribune B', price: '500.000', status: 'sold_out', benefits: ['Kursi Bebas', 'Akses Umum'] },
       { id: 4, name: 'Festival (Standing)', price: '350.000', status: 'available', benefits: ['Area Berdiri', 'Paling Meriah'] },
     ]
+  };
+
+  const [selectedTicket, setSelectedTicket] = useState<any>(null);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<string>('qris');
+  const [showQrisModal, setShowQrisModal] = useState(false);
+
+  const handlePilihTiket = (ticket: any) => {
+    setSelectedTicket(ticket);
+    setShowPaymentModal(true);
+  };
+
+  const handleProsesPembayaran = () => {
+    setShowPaymentModal(false);
+    if (paymentMethod === 'qris') {
+      setShowQrisModal(true);
+    } else {
+      alert(`Pesanan ${selectedTicket.name} berhasil dibayar menggunakan ${paymentMethod.toUpperCase()}!`);
+    }
+  };
+
+  const handleBayarQris = () => {
+    setShowQrisModal(false);
+    alert(`Pembayaran QRIS untuk ${selectedTicket.name} berhasil! E-Ticket telah dikirim ke email Anda.`);
   };
 
   return (
@@ -40,7 +77,7 @@ export function EventDetail() {
             <ArrowLeft size={20} /> Kembali
           </Link>
           <div className="event-tags">
-            {event.categories.map((cat, i) => (
+            {event.categories.map((cat: string, i: number) => (
               <span key={i} className="tag">{cat}</span>
             ))}
           </div>
@@ -87,7 +124,7 @@ export function EventDetail() {
             <div className="glass-card mt-6">
               <h3 className="section-title">Bintang Tamu & Pengisi Acara</h3>
               <div className="artist-list">
-                {event.artists.map((artist, idx) => (
+                {event.artists.map((artist: any, idx: number) => (
                   <div key={idx} className="artist-item">
                     <img src={artist.image} alt={artist.name} className="artist-img" />
                     <div className="artist-info">
@@ -110,16 +147,7 @@ export function EventDetail() {
                   <li>Wajib membawa ID Asli (KTP/SIM/Paspor) sesuai dengan nama pemesan saat penukaran tiket.</li>
                   <li>Satu tiket hanya berlaku untuk satu orang untuk satu kali masuk.</li>
                   <li>Dilarang membawa senjata tajam, obat-obatan terlarang, atau barang berbahaya lainnya.</li>
-                  <li>Penyelenggara berhak menolak masuk pengunjung yang melanggar aturan.</li>
                 </ul>
-              </div>
-            </div>
-
-            {/* Denah Lokasi */}
-            <div className="glass-card mt-6">
-              <h3 className="section-title flex items-center gap-2"><MapPin size={20}/> Denah Lokasi / Seating Plan</h3>
-              <div className="venue-map-container mt-4">
-                <img src={event.mapImage} alt="Denah Lokasi" className="venue-map-img" />
               </div>
             </div>
           </div>
@@ -132,19 +160,19 @@ export function EventDetail() {
               </h3>
               
               <div className="ticket-list">
-                {event.tickets.map((ticket) => (
+                {event.tickets.map((ticket: any) => (
                   <div key={ticket.id} className={`ticket-item ${ticket.status === 'sold_out' ? 'sold-out' : ''}`}>
                     <div className="ticket-header">
                       <h4>{ticket.name}</h4>
                       <p className="ticket-price">Rp {ticket.price}</p>
                     </div>
                     <ul className="ticket-benefits">
-                      {ticket.benefits.map((ben, idx) => (
+                      {ticket.benefits.map((ben: string, idx: number) => (
                         <li key={idx}><CheckCircle size={14} className="text-success" /> {ben}</li>
                       ))}
                     </ul>
                     {ticket.status === 'available' ? (
-                      <button className="btn btn-primary w-100 mt-4">Pilih Tiket</button>
+                      <button className="btn btn-primary w-100 mt-4" onClick={() => handlePilihTiket(ticket)}>Pilih Tiket</button>
                     ) : (
                       <button className="btn btn-secondary w-100 mt-4" disabled>Habis Terjual</button>
                     )}
@@ -160,6 +188,67 @@ export function EventDetail() {
           </div>
         </div>
       </div>
+
+      {/* Payment Modal */}
+      {showPaymentModal && (
+        <div className="modal-overlay">
+          <div className="modal-content glass-card">
+            <div className="modal-header">
+              <h3>Pilih Metode Pembayaran</h3>
+              <button className="close-btn" onClick={() => setShowPaymentModal(false)}><X size={24} /></button>
+            </div>
+            <div className="payment-modal-body">
+              <p className="mb-4">Tiket: <strong>{selectedTicket?.name}</strong> (Rp {selectedTicket?.price})</p>
+              
+              <div className="payment-options">
+                {PAYMENTS.map(p => (
+                  <label key={p.id} className={`payment-option ${paymentMethod === p.id ? 'selected' : ''}`}>
+                    <input 
+                      type="radio" 
+                      name="payment" 
+                      value={p.id}
+                      checked={paymentMethod === p.id}
+                      onChange={() => setPaymentMethod(p.id)}
+                    />
+                    <span>{p.name}</span>
+                  </label>
+                ))}
+              </div>
+              
+              <button className="btn btn-primary w-100 mt-4" onClick={handleProsesPembayaran}>
+                Lanjutkan Pembayaran
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* QRIS Modal */}
+      {showQrisModal && (
+        <div className="modal-overlay">
+          <div className="modal-content glass-card qris-modal">
+            <div className="modal-header">
+              <h3>Pembayaran QRIS</h3>
+              <button className="close-btn" onClick={() => setShowQrisModal(false)}><X size={24} /></button>
+            </div>
+            <div className="qris-body text-center">
+              <p className="text-secondary mb-4">Scan QR Code di bawah ini menggunakan aplikasi M-Banking atau e-Wallet Anda.</p>
+              <div className="qr-box">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/d/d0/QR_code_for_mobile_English_Wikipedia.svg" alt="QRIS" className="qr-img" />
+                <span className="qris-badge">QRIS</span>
+              </div>
+              <div className="qris-amount mt-4 mb-4">
+                <p className="text-secondary">Total Pembayaran</p>
+                <h2 className="text-gradient">Rp {selectedTicket?.price}</h2>
+              </div>
+              <button className="btn btn-success w-100" style={{background: '#10b981', color: '#fff'}} onClick={handleBayarQris}>
+                Simulasi: Saya Sudah Bayar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
