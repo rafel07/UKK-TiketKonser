@@ -30,7 +30,7 @@ const HERO_SLIDES = [
   }
 ];
 
-const EVENTS = [
+const FALLBACK_EVENTS = [
   { id: 1, title: 'Konser Nasyid Nostalgia', date: '10 Oct 2026', price: '150.000', location: 'Jakarta', image: 'https://images.unsplash.com/photo-1540039155732-68473688fb00?q=80&w=800&auto=format&fit=crop' },
   { id: 2, title: 'Ajang Pencarian Bakat 2026', date: '25 Oct 2026', price: '200.000', location: 'Bandung', image: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?q=80&w=800&auto=format&fit=crop' },
   { id: 3, title: 'Byon8 Ammarul vs Jeka', date: '29 Aug 2026', price: '500.000', location: 'Jakarta', image: 'https://images.unsplash.com/photo-1559815039-44d32a9e530f?q=80&w=800&auto=format&fit=crop' },
@@ -39,8 +39,15 @@ const EVENTS = [
   { id: 6, title: 'Standup Comedy Tour', date: '20 Dec 2026', price: '250.000', location: 'Bali', image: 'https://images.unsplash.com/photo-1585699324551-f6c309eedeca?q=80&w=800&auto=format&fit=crop' },
 ];
 
+const formatMoney = (value: number | string | undefined) => {
+  const numeric = Number(value ?? 0);
+  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(numeric);
+};
+
 export function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [events, setEvents] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const eventListRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -48,6 +55,24 @@ export function Home() {
       setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
     }, 5000);
     return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const fetchFeaturedEvents = async () => {
+      try {
+        const response = await fetch('http://localhost:3000/api/events?size=6');
+        const result = await response.json();
+        if (result.success && Array.isArray(result.data)) {
+          setEvents(result.data);
+        }
+      } catch (error) {
+        console.error('Failed to fetch events:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchFeaturedEvents();
   }, []);
 
   const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
@@ -63,9 +88,10 @@ export function Home() {
     }
   };
 
+  const displayEvents = events.length ? events : FALLBACK_EVENTS;
+
   return (
     <div className="home-page">
-      {/* Functional Hero Carousel */}
       <section className="hero-carousel">
         <div 
           className="carousel-track" 
@@ -105,7 +131,6 @@ export function Home() {
         </div>
       </section>
 
-      {/* Kategori Pilihan Section */}
       <section className="category-section">
         <div className="section-header">
           <h2>Jelajahi Kategori</h2>
@@ -132,7 +157,6 @@ export function Home() {
         </div>
       </section>
 
-      {/* Event Terbaru Section */}
       <section className="event-section">
         <div className="section-header">
           <div className="flex items-center gap-4">
@@ -147,40 +171,49 @@ export function Home() {
           </div>
         </div>
         
-        {/* Scrollable Event Grid */}
         <div className="event-scroll-container" ref={eventListRef}>
-          {EVENTS.map((item) => (
-            <Link to={`/events/${item.id}`} key={item.id} className="event-card-premium">
-              <div className="event-img-wrapper" style={{ backgroundImage: `url(${item.image})` }}>
-                <div className="event-img-overlay"></div>
-                <div className="event-date-badge">
-                  <span className="day">{item.date.split(' ')[0]}</span>
-                  <span className="month">{item.date.split(' ')[1]}</span>
-                </div>
-                <button className="favorite-btn" onClick={(e) => { e.preventDefault(); /* handle favoriting */ }}><Star size={18} /></button>
-              </div>
-              <div className="event-details">
-                <div className="event-meta">
-                  <span className="meta-item"><MapPin size={14}/> {item.location}</span>
-                  <span className="meta-item"><Clock size={14}/> 19:00 WIB</span>
-                </div>
-                <h4>{item.title}</h4>
-                <div className="event-footer">
-                  <div className="price-box">
-                    <span className="price-label">Mulai dari</span>
-                    <p className="event-price">Rp {item.price}</p>
+          {loading ? (
+            <div className="glass-card" style={{ minWidth: 220, minHeight: 260 }}>Memuat event...</div>
+          ) : (
+            displayEvents.map((item) => {
+              const firstTicket = item.ticketCategories?.[0];
+              const eventId = item.id;
+              const eventDate = new Date(item.event_date ?? item.date ?? Date.now());
+              const day = eventDate.toLocaleDateString('id-ID', { day: 'numeric' });
+              const month = eventDate.toLocaleDateString('id-ID', { month: 'short' });
+              return (
+                <Link to={`/events/${eventId}`} key={eventId} className="event-card-premium">
+                  <div className="event-img-wrapper" style={{ backgroundImage: `url(${item.image || 'https://images.unsplash.com/photo-1470229722913-7c092db62220?q=80&w=800&auto=format&fit=crop'})` }}>
+                    <div className="event-img-overlay"></div>
+                    <div className="event-date-badge">
+                      <span className="day">{day}</span>
+                      <span className="month">{month}</span>
+                    </div>
+                    <button className="favorite-btn" onClick={(e) => { e.preventDefault(); }}><Star size={18} /></button>
                   </div>
-                  <div className="buy-icon-btn">
-                    <ArrowRightIcon size={20} />
+                  <div className="event-details">
+                    <div className="event-meta">
+                      <span className="meta-item"><MapPin size={14}/> {item.location || 'Jakarta'}</span>
+                      <span className="meta-item"><Clock size={14}/> 19:00 WIB</span>
+                    </div>
+                    <h4>{item.title}</h4>
+                    <div className="event-footer">
+                      <div className="price-box">
+                        <span className="price-label">Mulai dari</span>
+                        <p className="event-price">{formatMoney(firstTicket?.price ?? item.price ?? 0)}</p>
+                      </div>
+                      <div className="buy-icon-btn">
+                        <ArrowRightIcon size={20} />
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            </Link>
-          ))}
+                </Link>
+              );
+            })
+          )}
         </div>
       </section>
 
-      {/* Banner Promo / CTA */}
       <section className="cta-banner premium-gradient">
         <div className="cta-content">
           <div className="cta-badge">PENAWARAN TERBATAS</div>
@@ -194,7 +227,6 @@ export function Home() {
         <div className="cta-decoration dec-2"></div>
       </section>
 
-      {/* Info Tambahan */}
       <section className="features-section">
         <div className="feature-item glass">
           <div className="feature-icon bg-blue">

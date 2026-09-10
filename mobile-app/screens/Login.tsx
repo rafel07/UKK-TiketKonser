@@ -1,9 +1,18 @@
-import React from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 
 export function LoginScreen() {
   const navigation = useNavigation();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const handleLogin = () => {
+    if (!email.trim() || !email.includes('@') || !password) {
+      Alert.alert('Data belum lengkap', 'Masukkan email dan password yang valid.');
+      return;
+    }
+    navigation.navigate('Home' as never);
+  };
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.content}>
@@ -13,15 +22,15 @@ export function LoginScreen() {
         
         <View style={styles.formGroup}>
           <Text style={styles.label}>Email</Text>
-          <TextInput placeholder="Masukkan email Anda" placeholderTextColor="#94a3b8" style={styles.input} keyboardType="email-address" autoCapitalize="none" />
+          <TextInput value={email} onChangeText={setEmail} placeholder="Masukkan email Anda" placeholderTextColor="#94a3b8" style={styles.input} keyboardType="email-address" autoCapitalize="none" />
         </View>
         
         <View style={styles.formGroup}>
           <Text style={styles.label}>Password</Text>
-          <TextInput placeholder="Masukkan password Anda" placeholderTextColor="#94a3b8" secureTextEntry style={styles.input} />
+          <TextInput value={password} onChangeText={setPassword} placeholder="Masukkan password Anda" placeholderTextColor="#94a3b8" secureTextEntry style={styles.input} />
         </View>
 
-        <TouchableOpacity style={styles.button} onPress={() => navigation.navigate('Home' as never)}>
+        <TouchableOpacity style={styles.button} onPress={handleLogin}>
           <Text style={styles.buttonText}>Masuk</Text>
         </TouchableOpacity>
         

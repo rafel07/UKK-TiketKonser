@@ -23,4 +23,10 @@ export const env = {
   CORS_ORIGIN: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
   UPLOAD_DIR: process.env.UPLOAD_DIR ?? 'uploads',
   NODE_ENV: process.env.NODE_ENV ?? 'development',
+  // Midtrans Configuration
+  MIDTRANS_SERVER_KEY: process.env.MIDTRANS_SERVER_KEY ?? '',
+  MIDTRANS_CLIENT_KEY: process.env.MIDTRANS_CLIENT_KEY ?? '',
+  MIDTRANS_IS_PRODUCTION: process.env.MIDTRANS_IS_PRODUCTION === 'true',
+  // QR Code Security
+  QR_SECRET: process.env.QR_SECRET ?? 'default-qr-secret-key',
 };

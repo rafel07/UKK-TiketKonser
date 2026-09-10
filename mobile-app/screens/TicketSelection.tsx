@@ -1,13 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, FlatList, StyleSheet, ScrollView, Modal, Image } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Modal, Image } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-
-const TICKETS = [
-  { id: '1', name: 'VIP', price: 250000 },
-  { id: '2', name: 'Tribune A', price: 850000 },
-  { id: '3', name: 'Festival', price: 350000 },
-];
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const PAYMENTS = [
   { id: 'bca', name: 'BCA Virtual Account', icon: 'card-outline' },
@@ -19,24 +15,30 @@ const PAYMENTS = [
 export function TicketScreen() {
   const route = useRoute();
   const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
   const { event } = (route.params || {}) as any;
+  const tickets = event?.ticketCategories || [];
   const [selected, setSelected] = useState<string | null>(null);
   const [payment, setPayment] = useState<string | null>(null);
   const [showQris, setShowQris] = useState(false);
 
-  const processOrder = () => {
+  const processOrder = async () => {
     const order = { 
       id: `ord_${Date.now()}`, 
       eventTitle: event?.title || 'Event', 
-      ticketName: (TICKETS.find(t=>t.id===selected) || TICKETS[0]).name, 
+      ticketName: (tickets.find((t: any) => t.id === selected) || tickets[0]).name,
       paymentMethod: (PAYMENTS.find(p=>p.id===payment) || PAYMENTS[0]).name,
-      total: (TICKETS.find(t=>t.id===selected) || TICKETS[0]).price, 
+      total: (tickets.find((t: any) => t.id === selected) || tickets[0]).price,
       createdAt: new Date().toISOString() 
     };
-    const raw = (global as any).localStorage?.getItem?.('gerrtiket_orders') || null;
-    const arr = raw ? JSON.parse(raw) : [];
-    arr.unshift(order);
-    try { (global as any).localStorage?.setItem?.('gerrtiket_orders', JSON.stringify(arr)); } catch {}
+    try {
+      const raw = await AsyncStorage.getItem('gerrtiket_orders');
+      const arr = raw ? JSON.parse(raw) : [];
+      arr.unshift(order);
+      await AsyncStorage.setItem('gerrtiket_orders', JSON.stringify(arr));
+    } catch {
+      return;
+    }
     
     setShowQris(false);
     navigation.navigate('Orders' as never);
@@ -50,14 +52,14 @@ export function TicketScreen() {
     }
   };
 
-  const selectedTicket = TICKETS.find(t => t.id === selected) || TICKETS[0];
+  const selectedTicket = tickets.find((t: any) => t.id === selected) || tickets[0];
 
   return (
     <View style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false}>
         <View style={styles.section}>
           <Text style={styles.heading}>Pilih Kelas Tiket</Text>
-          {TICKETS.map((item) => (
+          {tickets.map((item: any) => (
             <TouchableOpacity key={item.id} style={[styles.card, selected===item.id && styles.selectedCard]} onPress={() => setSelected(item.id)}>
               <View>
                 <Text style={styles.title}>{item.name}</Text>
@@ -91,7 +93,7 @@ export function TicketScreen() {
         <View style={{ height: 100 }} />
       </ScrollView>
 
-      <View style={styles.footer}>
+      <View style={[styles.footer, { paddingBottom: Math.max(20, insets.bottom) }]}>
         <TouchableOpacity style={[styles.buyBtn, { opacity: (selected && payment) ? 1 : 0.5 }]} disabled={!selected || !payment} onPress={handleBuyClick}>
           <Text style={styles.buyText}>Pesan Sekarang</Text>
         </TouchableOpacity>
@@ -112,7 +114,7 @@ export function TicketScreen() {
             
             <View style={styles.qrContainer}>
               {/* Gambar dummy QR Code */}
-              <Image source={{ uri: 'https://upload.wikimedia.org/wikipedia/commons/d/d0/QR_code_for_mobile_English_Wikipedia.svg' }} style={styles.qrImage} />
+              <Image source={{ uri: 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=gerrtiket-demo' }} style={styles.qrImage} />
               <View style={styles.qrisLogoBadge}>
                 <Text style={styles.qrisLogoText}>QRIS</Text>
               </View>

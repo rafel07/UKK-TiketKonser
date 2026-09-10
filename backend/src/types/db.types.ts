@@ -6,7 +6,7 @@ export interface UserRow extends RowDataPacket {
   name: string;
   email: string;
   password: string;
-  role: 'ADMIN' | 'CUSTOMER';
+  role: 'ADMIN' | 'CUSTOMER' | 'STAFF' | 'USER' | 'PETUGAS';
   created_at: Date;
   updated_at: Date;
 }

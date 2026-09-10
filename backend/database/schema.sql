@@ -18,7 +18,10 @@ CREATE TABLE users (
     name VARCHAR(100) NOT NULL,
     email VARCHAR(150) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
-    role ENUM('ADMIN', 'CUSTOMER') NOT NULL DEFAULT 'CUSTOMER',
+    role ENUM('ADMIN', 'CUSTOMER', 'ORGANIZER') NOT NULL DEFAULT 'CUSTOMER',
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    is_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    verification_token VARCHAR(255) NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP
@@ -171,12 +174,16 @@ CREATE TABLE payments (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     order_id INT UNSIGNED NOT NULL UNIQUE,
     payment_method VARCHAR(50) NOT NULL,
+    payment_gateway VARCHAR(50) NOT NULL DEFAULT 'MANUAL',
     payment_status ENUM(
         'PENDING',
         'VERIFIED',
-        'REJECTED'
+        'REJECTED',
+        'CANCELLED'
     ) NOT NULL DEFAULT 'PENDING',
     payment_proof VARCHAR(500) NULL,
+    transaction_id VARCHAR(100) NULL,
+    transaction_time DATETIME NULL,
     verified_at DATETIME NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -188,7 +195,8 @@ CREATE TABLE payments (
         ON UPDATE CASCADE
         ON DELETE RESTRICT,
 
-    INDEX idx_payments_status (payment_status)
+    INDEX idx_payments_status (payment_status),
+    INDEX idx_payments_transaction_id (transaction_id)
 );
 
 -- ============================================
@@ -229,12 +237,45 @@ CREATE TABLE venues (
 );
 
 -- ============================================
--- 10. EVENT METADATA
+-- 10. EVENT APPROVALS
+-- ============================================
+
+CREATE TABLE event_approvals (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    event_id INT UNSIGNED NOT NULL UNIQUE,
+    organizer_id INT UNSIGNED NOT NULL,
+    status ENUM('PENDING', 'APPROVED', 'REJECTED') NOT NULL DEFAULT 'PENDING',
+    rejection_reason TEXT NULL,
+    reviewed_by INT UNSIGNED NULL,
+    reviewed_at DATETIME NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_event_approvals_event
+        FOREIGN KEY (event_id) REFERENCES events(id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+
+    CONSTRAINT fk_event_approvals_organizer
+        FOREIGN KEY (organizer_id) REFERENCES organizers(id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+
+    CONSTRAINT fk_event_approvals_reviewer
+        FOREIGN KEY (reviewed_by) REFERENCES users(id)
+        ON UPDATE CASCADE ON DELETE SET NULL,
+
+    INDEX idx_event_approvals_status (status),
+    INDEX idx_event_approvals_organizer_id (organizer_id)
+);
+
+-- ============================================
+-- 11. EVENT METADATA
 -- ============================================
 
 ALTER TABLE events
     ADD COLUMN organizer_id INT UNSIGNED NULL AFTER artist_id,
     ADD COLUMN venue_id INT UNSIGNED NULL AFTER organizer_id,
+    ADD COLUMN approval_status ENUM('PENDING', 'APPROVED', 'REJECTED') NOT NULL DEFAULT 'PENDING' AFTER sale_status,
     ADD COLUMN external_id VARCHAR(150) NULL,
     ADD COLUMN source VARCHAR(50) NULL,
     ADD COLUMN source_url VARCHAR(500) NULL,
@@ -248,10 +289,11 @@ ALTER TABLE events
         ON UPDATE CASCADE ON DELETE SET NULL,
     ADD UNIQUE INDEX uq_events_source_external (source, external_id),
     ADD INDEX idx_events_category (category),
-    ADD INDEX idx_events_genre (genre);
+    ADD INDEX idx_events_genre (genre),
+    ADD INDEX idx_events_approval_status (approval_status);
 
 -- ============================================
--- 11. FAVORITES
+-- 12. FAVORITES
 -- ============================================
 
 CREATE TABLE favorites (
@@ -266,7 +308,7 @@ CREATE TABLE favorites (
 );
 
 -- ============================================
--- 12. PROMOS
+-- 13. PROMOS
 -- ============================================
 
 CREATE TABLE promos (
@@ -288,7 +330,7 @@ CREATE TABLE promos (
 );
 
 -- ============================================
--- 13. E-TICKETS
+-- 14. E-TICKETS
 -- ============================================
 
 CREATE TABLE tickets (

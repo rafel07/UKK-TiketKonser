@@ -1,15 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, FlatList, StyleSheet } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useIsFocused } from '@react-navigation/native';
 
 export function OrdersScreen() {
   const [orders, setOrders] = useState<any[]>([]);
+  const isFocused = useIsFocused();
 
   useEffect(() => {
-    try {
-      const raw = (global as any).localStorage?.getItem('gerrtiket_orders');
-      setOrders(raw ? JSON.parse(raw) : []);
-    } catch { setOrders([]); }
-  }, []);
+    AsyncStorage.getItem('gerrtiket_orders')
+      .then((raw) => setOrders(raw ? JSON.parse(raw) : []))
+      .catch(() => setOrders([]));
+  }, [isFocused]);
 
   return (
     <View style={styles.container}>

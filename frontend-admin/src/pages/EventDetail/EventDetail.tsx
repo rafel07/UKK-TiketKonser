@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useState } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Calendar, MapPin, Clock, Tag, Users, CheckCircle, ShieldCheck, Info, X } from 'lucide-react';
 import './EventDetail.css';
+import { useAuth } from '../../context/AuthContext';
 
 const MOCK_EVENTS: Record<string, any> = {
   '1': { title: 'Konser Nasyid Nostalgia', date: '10 OKTOBER 2026', time: '19:00 WIB', location: 'JAKARTA', image: 'https://images.unsplash.com/photo-1540039155732-68473688fb00?q=80&w=1200&auto=format&fit=crop', price: '150.000' },
@@ -48,6 +49,9 @@ export function EventDetail() {
     ]
   };
 
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
   const [selectedTicket, setSelectedTicket] = useState<any>(null);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<string>('qris');
@@ -55,7 +59,12 @@ export function EventDetail() {
 
   const handlePilihTiket = (ticket: any) => {
     setSelectedTicket(ticket);
-    setShowPaymentModal(true);
+    const targetUrl = `/events/${id || '3'}/tickets`;
+    if (!user) {
+      navigate(`/login?redirect=${encodeURIComponent(targetUrl)}`);
+      return;
+    }
+    navigate(targetUrl);
   };
 
   const handleProsesPembayaran = () => {

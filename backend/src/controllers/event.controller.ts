@@ -86,7 +86,7 @@ export const createEvent = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const event = await createEventService(req.body);
+    const event = await createEventService(req.body, req.user?.userId, req.user?.role);
     sendCreated(res, 'Event berhasil dibuat', event);
   } catch (error) {
     next(error);
@@ -101,7 +101,7 @@ export const updateEvent = async (
   try {
     const id = parseId(req.params.id);
     if (!id) { res.status(400).json({ success: false, message: 'ID event tidak valid' }); return; }
-    const event = await updateEventService(id, req.body);
+    const event = await updateEventService(id, req.body, req.user?.userId, req.user?.role);
     sendSuccess(res, 'Event berhasil diperbarui', event);
   } catch (error) {
     next(error);
@@ -116,7 +116,7 @@ export const deleteEvent = async (
   try {
     const id = parseId(req.params.id);
     if (!id) { res.status(400).json({ success: false, message: 'ID event tidak valid' }); return; }
-    await deleteEventService(id);
+    await deleteEventService(id, req.user?.userId, req.user?.role);
     sendSuccess(res, 'Event berhasil dihapus');
   } catch (error) {
     next(error);

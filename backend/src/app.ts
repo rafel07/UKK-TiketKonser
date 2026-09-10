@@ -10,7 +10,14 @@ import artistRoutes from './routes/artist.routes';
 import eventRoutes from './routes/event.routes';
 import categoryRoutes from './routes/category.routes';
 import orderRoutes from './routes/order.routes';
+import paymentRoutes from './routes/payment.routes';
+import organizerRoutes from './routes/organizer.routes';
+import adminRoutes from './routes/admin.routes';
 import dashboardRoutes from './routes/dashboard.routes';
+import venueRoutes from './routes/venue.routes';
+import gateRoutes from './routes/gate.routes';
+import ticketRoutes from './routes/ticket.routes';
+import checkinRoutes from './routes/checkin.routes';
 
 
 const app = express();
@@ -42,6 +49,13 @@ app.use('/api/artists', artistRoutes);
 app.use('/api/events', eventRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/payments', paymentRoutes);
+app.use('/api/organizers', organizerRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/venues', venueRoutes);
+app.use('/api/gates', gateRoutes);
+app.use('/api/tickets', ticketRoutes);
+app.use('/api/checkins', checkinRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 
 

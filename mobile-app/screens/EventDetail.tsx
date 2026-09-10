@@ -2,16 +2,18 @@ import React from 'react';
 import { View, Text, Image, ScrollView, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const { width } = Dimensions.get('window');
 
 export function EventDetailScreen() {
   const route = useRoute();
   const navigation = useNavigation();
-  const { id } = (route.params || {}) as any;
+  const insets = useSafeAreaInsets();
+  const { event: selectedEvent } = (route.params || {}) as any;
 
   // mock
-  const event = { id, title: 'AMMARUL VS JEKA', subtitle: 'Combat Showbiz 2026', date: '29 Agustus 2026', time: '19:00 WIB', location: 'Tennis Indoor Senayan, Jakarta', price: 250000, img: 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?q=80&w=1200&auto=format&fit=crop' };
+  const event = selectedEvent || { title: 'Event tidak ditemukan', subtitle: '', date: '-', time: '-', location: '-', price: 0, img: '' };
 
   return (
     <View style={styles.container}>
@@ -71,12 +73,12 @@ export function EventDetailScreen() {
         </View>
       </ScrollView>
 
-      <View style={styles.footer}>
+      <View style={[styles.footer, { paddingBottom: Math.max(20, insets.bottom) }]}>
         <View>
           <Text style={styles.priceLabel}>Harga Mulai Dari</Text>
           <Text style={styles.price}>Rp {event.price.toLocaleString()}</Text>
         </View>
-        <TouchableOpacity activeOpacity={0.8} style={styles.button} onPress={() => navigation.navigate('Ticket' as never, { event } as never)}>
+        <TouchableOpacity disabled={!selectedEvent} activeOpacity={0.8} style={[styles.button, !selectedEvent && styles.disabledButton]} onPress={() => (navigation as any).navigate('Ticket', { event })}>
           <Text style={styles.buttonText}>Beli Tiket</Text>
           <Ionicons name="arrow-forward" size={18} color="#ffffff" style={{ marginLeft: 6 }} />
         </TouchableOpacity>
@@ -110,7 +112,8 @@ const styles = StyleSheet.create({
   priceLabel: { color: '#64748b', fontSize: 13, fontWeight: '500', marginBottom: 4 },
   price: { color: '#2563eb', fontSize: 22, fontWeight: '900' },
   button: { backgroundColor: '#2563eb', flexDirection: 'row', paddingVertical: 16, paddingHorizontal: 28, borderRadius: 16, alignItems: 'center', shadowColor: '#2563eb', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 12, elevation: 8 },
-  buttonText: { fontWeight: '800', color: '#ffffff', fontSize: 16 }
+  buttonText: { fontWeight: '800', color: '#ffffff', fontSize: 16 },
+  disabledButton: { opacity: 0.5 }
 });
 
 export default EventDetailScreen;

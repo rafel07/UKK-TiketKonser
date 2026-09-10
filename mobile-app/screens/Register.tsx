@@ -1,9 +1,19 @@
-import React from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 
 export function RegisterScreen() {
   const navigation = useNavigation();
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const handleRegister = () => {
+    if (name.trim().length < 2 || !email.includes('@') || password.length < 6) {
+      Alert.alert('Data belum valid', 'Nama minimal 2 karakter, email harus valid, dan password minimal 6 karakter.');
+      return;
+    }
+    navigation.navigate('Home' as never);
+  };
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -13,20 +23,20 @@ export function RegisterScreen() {
         
         <View style={styles.formGroup}>
           <Text style={styles.label}>Nama Lengkap</Text>
-          <TextInput placeholder="Masukkan nama lengkap Anda" placeholderTextColor="#94a3b8" style={styles.input} />
+          <TextInput value={name} onChangeText={setName} placeholder="Masukkan nama lengkap Anda" placeholderTextColor="#94a3b8" style={styles.input} />
         </View>
 
         <View style={styles.formGroup}>
           <Text style={styles.label}>Email</Text>
-          <TextInput placeholder="Masukkan email Anda" placeholderTextColor="#94a3b8" style={styles.input} keyboardType="email-address" autoCapitalize="none" />
+          <TextInput value={email} onChangeText={setEmail} placeholder="Masukkan email Anda" placeholderTextColor="#94a3b8" style={styles.input} keyboardType="email-address" autoCapitalize="none" />
         </View>
         
         <View style={styles.formGroup}>
           <Text style={styles.label}>Password</Text>
-          <TextInput placeholder="Buat password yang kuat" placeholderTextColor="#94a3b8" secureTextEntry style={styles.input} />
+          <TextInput value={password} onChangeText={setPassword} placeholder="Buat password yang kuat" placeholderTextColor="#94a3b8" secureTextEntry style={styles.input} />
         </View>
 
-        <TouchableOpacity style={styles.button} onPress={() => navigation.navigate('Home' as never)}>
+        <TouchableOpacity style={styles.button} onPress={handleRegister}>
           <Text style={styles.buttonText}>Daftar</Text>
         </TouchableOpacity>
         

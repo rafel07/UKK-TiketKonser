@@ -1,14 +1,17 @@
-import { Outlet, Link, useLocation } from 'react-router-dom';
-import { Search, ShoppingCart, User, Bell, MapPin, Calendar, Menu, Sun, Moon } from 'lucide-react';
+import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
+import { Search, ShoppingCart, User, Bell, MapPin, Calendar, Menu, Sun, Moon, LogOut, LayoutDashboard, Compass } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import './CustomerLayout.css';
 import { RegionsModal } from '../../pages/Regions/Regions';
+import { useAuth } from '../../context/AuthContext';
 
 export function CustomerLayout() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [theme, setTheme] = useState(localStorage.getItem('theme') || 'dark');
   const [isRegionsOpen, setIsRegionsOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -27,6 +30,11 @@ export function CustomerLayout() {
     setTheme(prev => prev === 'dark' ? 'light' : 'dark');
   };
 
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
+
   return (
     <div className="customer-layout">
       {/* Premium Glass Header */}
@@ -42,13 +50,13 @@ export function CustomerLayout() {
             
             <nav className="customer-nav desktop-only">
               <Link to="/events" className={location.pathname === '/events' ? 'active' : ''}>
+                <Compass size={16} /> Jelajahi
+              </Link>
+              <Link to="/events" className={location.pathname === '/events' ? 'active' : ''}>
                 <Calendar size={16} /> Event
               </Link>
               <Link to="/daerah" onClick={(event) => { event.preventDefault(); setIsRegionsOpen(true); }} className={location.pathname === '/daerah' || location.pathname === '/atraksi' ? 'active' : ''}>
-                <MapPin size={16} /> Daerah
-              </Link>
-              <Link to="/pricing" className={location.pathname === '/pricing' ? 'active' : ''}>
-                Pricing
+                <MapPin size={16} /> Kategori
               </Link>
             </nav>
           </div>
@@ -56,7 +64,7 @@ export function CustomerLayout() {
           <div className="header-center desktop-only">
             <div className="search-container glass">
               <Search className="search-icon" size={18} />
-              <input type="text" placeholder="Cari konser, event, atraksi..." />
+              <input type="text" placeholder="Cari konser, event, kategori..." />
               <div className="search-shortcut">⌘K</div>
             </div>
           </div>
@@ -65,18 +73,47 @@ export function CustomerLayout() {
             <button className="icon-btn action-btn theme-toggle-btn" onClick={toggleTheme}>
               {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
             </button>
-            <button className="icon-btn action-btn">
+            
+            <Link to="/notifications" className="icon-btn action-btn" aria-label="Notifikasi">
               <Bell size={20} />
               <span className="notification-dot"></span>
-            </button>
-            <button className="icon-btn action-btn cart-btn">
+            </Link>
+            
+            <Link to="/favorites" className="icon-btn action-btn" aria-label="Favorite">
               <ShoppingCart size={20} />
               <span className="cart-badge">2</span>
-            </button>
-            <Link to="/login" className="btn btn-primary login-btn desktop-only">
-              <User size={18} />
-              <span>Masuk</span>
             </Link>
+
+            {user && user.role === 'USER' ? (
+              // Navigation USER Aktif (Requirement #5)
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Link to="/tickets" className="btn btn-secondary desktop-only" style={{ padding: '0.55rem 0.9rem', fontSize: '0.85rem' }}>
+                  <span>My Tickets</span>
+                </Link>
+                <Link to="/dashboard" className="btn btn-warning desktop-only" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '0.55rem 1rem', fontSize: '0.85rem', fontWeight: 700 }}>
+                  <LayoutDashboard size={15} />
+                  <span>Dashboard</span>
+                </Link>
+                <Link to="/profile" className="icon-btn action-btn" aria-label="Profile" title={user.name}>
+                  <User size={18} />
+                </Link>
+                <button onClick={handleLogout} className="icon-btn action-btn" title="Logout" style={{ color: '#ef4444' }}>
+                  <LogOut size={18} />
+                </button>
+              </div>
+            ) : (
+              // Guest Navigation
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Link to="/tickets" className="btn btn-secondary desktop-only" style={{ padding: '0.55rem 0.9rem', fontSize: '0.85rem' }}>
+                  <span>My Tickets</span>
+                </Link>
+                <Link to="/login" className="btn btn-primary login-btn desktop-only" style={{ padding: '0.55rem 1.1rem', fontSize: '0.88rem', fontWeight: 700 }}>
+                  <User size={16} />
+                  <span>Masuk</span>
+                </Link>
+              </div>
+            )}
+
             <button className="icon-btn mobile-only menu-btn">
               <Menu size={24} />
             </button>

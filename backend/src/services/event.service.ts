@@ -119,27 +119,54 @@ export const getFeaturedEventsService = async (params: EventSearchParams = {}) =
   return getAllEventsService({ ...params, size: Math.min(params.size ?? 6, 6) });
 };
 
-export const createEventService = async (data: CreateEventInput) => {
+export const createEventService = async (data: CreateEventInput, userId?: number, userRole?: string) => {
   const [artists] = await pool.execute<ArtistRow[]>(
     'SELECT id FROM artists WHERE id = ?', [data.artistId]
   );
   if (artists.length === 0) throw new AppError('Artis tidak ditemukan', 404);
 
+  let organizerId: number | null = null;
+  let approvalStatus = 'APPROVED'; // Default to approved for ADMIN
+
+  // Jika dibuat oleh ORGANIZER, tentukan organizer_id dan set approval_status ke PENDING
+  if (userRole === 'ORGANIZER' && userId) {
+    const [organizers] = await pool.execute<any>(
+      'SELECT id FROM organizers WHERE user_id = ?', [userId]
+    );
+    if (organizers.length === 0) {
+      throw new AppError('Profil organizer tidak ditemukan. Silakan buat profil organizer terlebih dahulu', 404);
+    }
+    organizerId = organizers[0].id;
+    approvalStatus = 'PENDING'; // Organizer events need approval
+  }
+
   const [result] = await pool.execute<ResultSetHeader>(
-    `INSERT INTO events (title, description, location, event_date, image, sale_status, artist_id)
-     VALUES (?, ?, ?, ?, ?, 'OPEN', ?)`,
+    `INSERT INTO events (title, description, location, event_date, image, sale_status, artist_id, organizer_id, approval_status)
+     VALUES (?, ?, ?, ?, ?, 'OPEN', ?, ?, ?)`,
     [data.title, data.description ?? null, data.location,
-     new Date(data.eventDate), data.image ?? null, data.artistId]
+     new Date(data.eventDate), data.image ?? null, data.artistId, organizerId, approvalStatus]
   );
 
   return getFullEvent(result.insertId);
 };
 
-export const updateEventService = async (id: number, data: UpdateEventInput) => {
+export const updateEventService = async (id: number, data: UpdateEventInput, userId?: number, userRole?: string) => {
   const [existing] = await pool.execute<EventRow[]>(
-    'SELECT id FROM events WHERE id = ?', [id]
+    'SELECT id, organizer_id FROM events WHERE id = ?', [id]
   );
   if (existing.length === 0) throw new AppError('Event tidak ditemukan', 404);
+
+  const event = existing[0];
+
+  // Jika user adalah ORGANIZER, verifikasi bahwa event milik mereka
+  if (userRole === 'ORGANIZER' && userId) {
+    const [organizers] = await pool.execute<any>(
+      'SELECT id FROM organizers WHERE user_id = ?', [userId]
+    );
+    if (organizers.length === 0 || organizers[0].id !== event.organizer_id) {
+      throw new AppError('Akses ditolak. Anda hanya dapat mengedit event milik Anda sendiri', 403);
+    }
+  }
 
   if (data.artistId !== undefined) {
     const [artists] = await pool.execute<ArtistRow[]>(
@@ -166,11 +193,24 @@ export const updateEventService = async (id: number, data: UpdateEventInput) => 
   return getFullEvent(id);
 };
 
-export const deleteEventService = async (id: number) => {
+export const deleteEventService = async (id: number, userId?: number, userRole?: string) => {
   const [existing] = await pool.execute<EventRow[]>(
-    'SELECT id FROM events WHERE id = ?', [id]
+    'SELECT id, organizer_id FROM events WHERE id = ?', [id]
   );
   if (existing.length === 0) throw new AppError('Event tidak ditemukan', 404);
+
+  const event = existing[0];
+
+  // Jika user adalah ORGANIZER, verifikasi bahwa event milik mereka
+  if (userRole === 'ORGANIZER' && userId) {
+    const [organizers] = await pool.execute<any>(
+      'SELECT id FROM organizers WHERE user_id = ?', [userId]
+    );
+    if (organizers.length === 0 || organizers[0].id !== event.organizer_id) {
+      throw new AppError('Akses ditolak. Anda hanya dapat menghapus event milik Anda sendiri', 403);
+    }
+  }
+
   await pool.execute('DELETE FROM events WHERE id = ?', [id]);
 };
 

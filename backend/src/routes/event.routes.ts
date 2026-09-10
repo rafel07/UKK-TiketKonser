@@ -28,14 +28,14 @@ router.get('/featured', getFeaturedEvents);
 // GET /api/events/:id — Public
 router.get('/:id', getEventById);
 
-// POST /api/events — Admin only
-router.post('/', authenticate, authorize('ADMIN'), validate(createEventSchema), createEvent);
+// POST /api/events — Admin or Organizer
+router.post('/', authenticate, authorize('ADMIN', 'ORGANIZER'), validate(createEventSchema), createEvent);
 
-// PUT /api/events/:id — Admin only
-router.put('/:id', authenticate, authorize('ADMIN'), validate(updateEventSchema), updateEvent);
+// PUT /api/events/:id — Admin or Organizer (organizer can only edit own events)
+router.put('/:id', authenticate, authorize('ADMIN', 'ORGANIZER'), validate(updateEventSchema), updateEvent);
 
-// DELETE /api/events/:id — Admin only
-router.delete('/:id', authenticate, authorize('ADMIN'), deleteEvent);
+// DELETE /api/events/:id — Admin or Organizer (organizer can only delete own events)
+router.delete('/:id', authenticate, authorize('ADMIN', 'ORGANIZER'), deleteEvent);
 
 // PATCH /api/events/:id/close-sale — Admin only
 router.patch('/:id/close-sale', authenticate, authorize('ADMIN'), closeSale);
