@@ -1,0 +1,421 @@
+/* ==========================================================================
+   ARTATIX CHECKOUT PAGE STYLES
+   ========================================================================== */
+
+.artatix-checkout-page {
+  padding: 2.5rem 0 5rem;
+  background-color: var(--bg-page);
+}
+
+.checkout-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+/* Breadcrumbs Bar */
+.checkout-progress-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+  margin-bottom: 2rem;
+  background: var(--bg-card);
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.checkout-progress-bar .back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--blue-700);
+}
+
+.steps-flow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  flex-wrap: wrap;
+}
+
+.steps-flow .step {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.steps-flow .step.done {
+  color: var(--success);
+}
+
+.steps-flow .step.current {
+  color: var(--blue-700);
+  font-weight: 800;
+}
+
+.steps-flow .step-arrow {
+  color: var(--text-light);
+}
+
+/* Grid Layout */
+.checkout-columns-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 0.85fr;
+  gap: 2rem;
+  align-items: flex-start;
+}
+
+/* Form Section Cards */
+.form-section-card {
+  padding: 1.75rem;
+  margin-bottom: 1.5rem;
+  background: var(--bg-card);
+}
+
+.section-title-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  margin-bottom: 1.5rem;
+}
+
+.step-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--blue-700);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 0.9375rem;
+  flex-shrink: 0;
+}
+
+.section-heading {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-bottom: 0.2rem;
+}
+
+.section-desc {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.mt-4 {
+  margin-top: 1rem;
+}
+
+.checkbox-toggle-label {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-body);
+  cursor: pointer;
+  padding: 0.5rem 0;
+}
+
+/* Payment Methods Grid */
+.payment-options-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.payment-method-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.15rem;
+  border: 1.5px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card-muted);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.payment-method-item:hover {
+  border-color: var(--blue-300);
+  background: var(--blue-50);
+}
+
+.payment-method-item.selected {
+  border-color: var(--blue-600);
+  background: var(--blue-50);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);
+}
+
+.payment-method-item input[type='radio'] {
+  margin-top: 4px;
+  accent-color: var(--blue-700);
+  width: 18px;
+  height: 18px;
+}
+
+.method-info {
+  flex: 1;
+}
+
+.method-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.25rem;
+}
+
+.method-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.method-desc {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* Agreement Box */
+.agreement-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.checkbox-agree {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--text-body);
+  cursor: pointer;
+  line-height: 1.5;
+}
+
+.checkbox-agree input {
+  margin-top: 3px;
+  accent-color: var(--blue-700);
+  width: 18px;
+  height: 18px;
+}
+
+.checkbox-agree a {
+  color: var(--blue-700);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* Right Sticky Summary */
+.summary-card-sticky {
+  position: sticky;
+  top: 90px;
+  padding: 1.75rem;
+  background: var(--bg-card);
+}
+
+.event-compact-card {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.mini-poster {
+  width: 72px;
+  height: 90px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  box-shadow: var(--shadow-sm);
+}
+
+.mini-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.mini-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--text-main);
+  line-height: 1.3;
+}
+
+.mini-meta {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+}
+
+.summary-section-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-bottom: 0.75rem;
+}
+
+.selected-tickets-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.ticket-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ticket-item-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.ticket-item-unit {
+  font-size: 0.775rem;
+  color: var(--text-muted);
+}
+
+.ticket-item-subtotal {
+  font-size: 0.9375rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+/* Voucher */
+.voucher-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--bg-card-muted);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 4px 4px 4px 0.75rem;
+}
+
+.voucher-input-wrap .tag-icon {
+  color: var(--yellow-600);
+}
+
+.voucher-input-wrap input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--text-main);
+  text-transform: uppercase;
+}
+
+.voucher-msg {
+  font-size: 0.775rem;
+  font-weight: 600;
+  margin-top: 0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.voucher-msg.success {
+  color: #10b981;
+}
+
+.voucher-msg.error {
+  color: #ef4444;
+}
+
+/* Price Breakdown */
+.price-breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.breakdown-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  color: var(--text-body);
+}
+
+.breakdown-row.discount-row {
+  color: #10b981;
+}
+
+.discount-value {
+  color: #10b981;
+}
+
+.breakdown-divider {
+  height: 1px;
+  background: var(--border-light);
+  margin: 0.5rem 0;
+}
+
+.breakdown-row.total-row {
+  align-items: center;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.total-highlight {
+  font-size: 1.45rem;
+  font-weight: 900;
+  color: var(--blue-700);
+}
+
+.submit-payment-btn {
+  width: 100%;
+  margin-top: 1.5rem;
+  gap: 0.65rem;
+}
+
+.payment-security-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 0.875rem;
+}
+
+@media (max-width: 991px) {
+  .checkout-columns-grid {
+    grid-template-columns: 1fr;
+  }
+  .form-grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .summary-card-sticky {
+    position: static;
+  }
+}
+

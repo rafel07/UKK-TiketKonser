@@ -12,62 +12,68 @@ export function UserProfilePage() {
   };
 
   return (
-    <div style={{ maxWidth: 800, margin: '0 auto', padding: '2rem 1.25rem' }}>
-      <div className="glass-card" style={{ padding: '2.5rem 2rem', borderRadius: 24 }}>
+    <div style={{ maxWidth: 840, margin: '0 auto', padding: '3rem 1.25rem 5rem' }}>
+      <div className="artatix-card" style={{ padding: '2.5rem', borderRadius: 24, background: 'var(--bg-card)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', marginBottom: '2rem', flexWrap: 'wrap' }}>
-          <div style={{
-            width: 80,
-            height: 80,
-            borderRadius: '50%',
-            background: 'linear-gradient(135deg, #FDB827 0%, #f59e0b 100%)',
-            color: '#0f172a',
-            fontSize: '2rem',
-            fontWeight: 800,
-            display: 'grid',
-            placeItems: 'center',
-          }}>
-            {user?.name?.charAt(0) || 'U'}
+          <div
+            style={{
+              width: 80,
+              height: 80,
+              borderRadius: '50%',
+              background: 'linear-gradient(135deg, var(--blue-700) 0%, var(--blue-950) 100%)',
+              color: '#ffffff',
+              fontSize: '2.2rem',
+              fontWeight: 900,
+              display: 'grid',
+              placeItems: 'center',
+              boxShadow: '0 8px 20px rgba(29, 78, 216, 0.3)',
+            }}
+          >
+            {user?.name?.charAt(0).toUpperCase() || 'U'}
           </div>
           <div>
-            <h1 style={{ fontSize: '1.8rem', fontWeight: 800, margin: '0 0 6px 0' }}>{user?.name || 'User TixY'}</h1>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span className="badge" style={{ background: 'rgba(253, 184, 39, 0.15)', color: '#FDB827', fontWeight: 700 }}>
-                ROLE: {user?.role || 'USER'}
-              </span>
-              <span style={{ color: '#94a3b8', fontSize: '0.9rem' }}>• Akun Terverifikasi</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+              <span className="badge badge-yellow">MEMBER RESMI ARTATIX</span>
+              <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>&bull; Verified User</span>
+            </div>
+            <h1 style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--text-main)', margin: '0 0 4px 0' }}>
+              {user?.name || 'Sobat Artatix'}
+            </h1>
+            <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.9rem' }}>
+              ID: {user?.id || 'USR-101'} &bull; Role: <strong>{user?.role || 'USER'}</strong>
+            </p>
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gap: '1rem', marginBottom: '2.5rem' }}>
+          <div style={{ padding: '1.1rem', borderRadius: 14, background: 'var(--bg-card-muted)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', gap: 14 }}>
+            <Mail size={22} color="var(--blue-700)" />
+            <div>
+              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Email Terdaftar</div>
+              <div style={{ fontWeight: 700, color: 'var(--text-main)', fontSize: '1rem' }}>{user?.email || 'user@tixy.com'}</div>
+            </div>
+          </div>
+
+          <div style={{ padding: '1.1rem', borderRadius: 14, background: 'var(--bg-card-muted)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', gap: 14 }}>
+            <Phone size={22} color="var(--blue-700)" />
+            <div>
+              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Nomor Handphone / WhatsApp</div>
+              <div style={{ fontWeight: 700, color: 'var(--text-main)', fontSize: '1rem' }}>{user?.phone || '081234567890'}</div>
+            </div>
+          </div>
+
+          <div style={{ padding: '1.1rem', borderRadius: 14, background: 'var(--bg-card-muted)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', gap: 14 }}>
+            <ShieldCheck size={22} color="#10b981" />
+            <div>
+              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Keamanan & Enkripsi Akun</div>
+              <div style={{ fontWeight: 700, color: '#10b981', fontSize: '1rem' }}>Terverifikasi Bank & Midtrans Gateway</div>
             </div>
           </div>
         </div>
 
-        <div style={{ display: 'grid', gap: '1.25rem', marginBottom: '2rem' }}>
-          <div style={{ padding: '1rem', borderRadius: 14, background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', gap: 12 }}>
-            <Mail size={20} color="#94a3b8" />
-            <div>
-              <div style={{ fontSize: '0.8rem', color: '#64748b' }}>Email Terdaftar</div>
-              <div style={{ fontWeight: 600, color: '#fff' }}>{user?.email || '-'}</div>
-            </div>
-          </div>
-
-          <div style={{ padding: '1rem', borderRadius: 14, background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', gap: 12 }}>
-            <Phone size={20} color="#94a3b8" />
-            <div>
-              <div style={{ fontSize: '0.8rem', color: '#64748b' }}>Nomor Telepon</div>
-              <div style={{ fontWeight: 600, color: '#fff' }}>{user?.phone || '081234567890'}</div>
-            </div>
-          </div>
-
-          <div style={{ padding: '1rem', borderRadius: 14, background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', gap: 12 }}>
-            <ShieldCheck size={20} color="#10b981" />
-            <div>
-              <div style={{ fontSize: '0.8rem', color: '#64748b' }}>Status Hak Akses</div>
-              <div style={{ fontWeight: 600, color: '#10b981' }}>Customer Platform (Reguler User)</div>
-            </div>
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '1.5rem', borderTop: '1px solid rgba(255,255,255,0.08)', flexWrap: 'wrap', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '1.5rem', borderTop: '1px solid var(--border-light)', flexWrap: 'wrap', gap: 12 }}>
           <Link to="/tickets" className="btn btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-            <Ticket size={18} /> My Tickets
+            <Ticket size={18} /> Lihat Tiket Saya
           </Link>
 
           <button
@@ -77,19 +83,20 @@ export function UserProfilePage() {
               display: 'inline-flex',
               alignItems: 'center',
               gap: 8,
-              background: 'rgba(239, 68, 68, 0.15)',
-              color: '#ef4444',
+              background: 'var(--danger-bg)',
+              color: 'var(--danger)',
               border: '1px solid rgba(239, 68, 68, 0.3)',
-              padding: '0.75rem 1.5rem',
+              padding: '0.65rem 1.25rem',
               fontWeight: 700,
-              cursor: 'pointer',
               borderRadius: 10,
             }}
           >
-            <LogOut size={18} /> Logout dari Akun
+            <LogOut size={16} /> Keluar Akun
           </button>
         </div>
       </div>
     </div>
   );
 }
+
+export default UserProfilePage;

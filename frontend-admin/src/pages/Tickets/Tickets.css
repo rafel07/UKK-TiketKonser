@@ -1,0 +1,645 @@
+/* ==========================================================================
+   ARTATIX TICKETS & E-TICKET DETAIL STYLES
+   ========================================================================== */
+
+.artatix-tickets-page,
+.artatix-ticket-detail-page {
+  padding: 2.5rem 0 5rem;
+  background-color: var(--bg-page);
+}
+
+.tickets-container,
+.ticket-detail-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+/* 1. Header Card */
+.tickets-header-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.75rem 2rem;
+  background: var(--bg-card);
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+.header-title {
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--text-main);
+  margin-bottom: 0.25rem;
+}
+
+.header-subtitle {
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.header-stats-pill {
+  display: flex;
+  align-items: center;
+  background: var(--bg-card-muted);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 0.6rem 1.25rem;
+  gap: 1.25rem;
+}
+
+.stat-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stat-unit .val {
+  font-size: 1.4rem;
+  font-weight: 900;
+  color: var(--blue-700);
+  line-height: 1.1;
+}
+
+.stat-unit .lbl {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.stat-sep {
+  width: 1px;
+  height: 28px;
+  background: var(--border-light);
+}
+
+/* 2. Controls Bar */
+.tickets-controls-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.75rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.tabs-cluster {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-full);
+  padding: 0.5rem 1rem;
+  width: 300px;
+}
+
+.search-box input {
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 0.875rem;
+  color: var(--text-main);
+  width: 100%;
+}
+
+/* Empty State */
+.empty-tickets-box {
+  padding: 3.5rem 2rem;
+  text-align: center;
+}
+
+.empty-tickets-box h3 {
+  font-size: 1.35rem;
+  font-weight: 800;
+  margin-bottom: 0.5rem;
+}
+
+/* 3. Tickets Grid */
+.tickets-cards-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+.artatix-ticket-card {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-light);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+  transition: all 0.25s;
+}
+
+.artatix-ticket-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-xl);
+  border-color: var(--blue-200);
+}
+
+.ticket-poster-side {
+  position: relative;
+  background-size: cover;
+  background-position: center;
+  padding: 1rem;
+}
+
+.poster-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.4) 0%, rgba(0, 0, 0, 0.75) 100%);
+}
+
+.status-pill {
+  position: relative;
+  z-index: 2;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 0.25rem 0.6rem;
+  border-radius: var(--radius-full);
+  display: inline-block;
+}
+
+.status-pill.valid {
+  background: var(--success);
+  color: #ffffff;
+}
+
+.status-pill.used {
+  background: rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+}
+
+.ticket-body-side {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.ticket-top-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.5rem;
+}
+
+.ticket-code-badge {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 800;
+  background: var(--blue-50);
+  color: var(--blue-700);
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+}
+
+.ticket-category-tag {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--yellow-600);
+}
+
+.ticket-event-name {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-bottom: 0.875rem;
+  line-height: 1.3;
+}
+
+.ticket-info-lines {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+  font-size: 0.8125rem;
+}
+
+.info-line {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-body);
+}
+
+.ticket-holder-strip {
+  background: var(--bg-card-muted);
+  border-radius: var(--radius-md);
+  padding: 0.5rem 0.85rem;
+  font-size: 0.8125rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.ticket-holder-strip .lbl {
+  color: var(--text-muted);
+}
+
+.ticket-actions-bar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: auto;
+}
+
+/* ==========================================================================
+   4. MODAL QUICK QR
+   ========================================================================== */
+.modal-backdrop-qr {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 25, 47, 0.75);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+}
+
+.modal-dialog-qr {
+  background: #ffffff;
+  border-radius: var(--radius-2xl);
+  max-width: 440px;
+  width: 100%;
+  padding: 2rem;
+  position: relative;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  text-align: center;
+}
+
+.modal-close-btn {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
+  color: var(--text-muted);
+  padding: 4px;
+}
+
+.modal-qr-header h3 {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--text-main);
+  margin: 0.5rem 0 0.2rem;
+}
+
+.modal-qr-header p {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 1.25rem;
+}
+
+.qr-container-white {
+  background: #ffffff;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  display: inline-block;
+  padding: 1rem;
+  box-shadow: var(--shadow-md);
+  margin-bottom: 0.75rem;
+}
+
+.modal-qr-image {
+  width: 200px;
+  height: 200px;
+  display: block;
+}
+
+.modal-token-text {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  margin-bottom: 0.75rem;
+}
+
+.modal-token-text strong {
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  color: var(--blue-700);
+  margin-left: 0.35rem;
+}
+
+.modal-scan-notice {
+  font-size: 0.775rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin-bottom: 1.5rem;
+}
+
+/* ==========================================================================
+   5. E-TICKET PASS DETAIL (PRINTABLE)
+   ========================================================================== */
+.ticket-top-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.75rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.print-share-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.validation-alert-banner {
+  padding: 0.875rem 1.25rem;
+  border-radius: var(--radius-lg);
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.validation-alert-banner.success {
+  background: var(--success-bg);
+  border: 1.5px solid rgba(16, 185, 129, 0.3);
+  color: var(--success);
+}
+
+.validation-alert-banner.failed {
+  background: var(--danger-bg);
+  border: 1.5px solid rgba(239, 68, 68, 0.3);
+  color: var(--danger);
+}
+
+.source-lbl {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.artatix-ticket-pass {
+  background: #ffffff;
+  border-radius: var(--radius-2xl);
+  overflow: hidden;
+  box-shadow: 0 20px 40px -10px rgba(15, 23, 42, 0.15);
+  border: 1px solid var(--border-light);
+  position: relative;
+}
+
+/* Pass Header */
+.pass-header {
+  position: relative;
+  background-size: cover;
+  background-position: center;
+  padding: 2.5rem 2rem;
+  color: #ffffff;
+}
+
+.pass-header-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(10, 25, 47, 0.92) 0%, rgba(30, 58, 138, 0.85) 100%);
+}
+
+.pass-header-content {
+  position: relative;
+  z-index: 2;
+}
+
+.pass-brand-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.25rem;
+}
+
+.pass-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-heading);
+  letter-spacing: 0.05em;
+  font-size: 0.95rem;
+  font-weight: 900;
+}
+
+.brand-star {
+  color: var(--yellow-400);
+}
+
+.pass-status-pill {
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--radius-full);
+}
+
+.pass-status-pill.valid {
+  background: var(--yellow-400);
+  color: #0f172a;
+}
+
+.pass-event-title {
+  font-size: 2.25rem;
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.2;
+  margin-bottom: 0.75rem;
+  letter-spacing: -0.02em;
+}
+
+.pass-category-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--radius-md);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+/* Pass Body Grid */
+.pass-body {
+  padding: 2.5rem 2rem;
+}
+
+.pass-info-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.75rem;
+}
+
+.pass-cell {
+  display: flex;
+  flex-direction: column;
+}
+
+.cell-label {
+  font-size: 0.6875rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+  margin-bottom: 0.25rem;
+}
+
+.cell-value {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.35;
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+.text-green {
+  color: var(--success) !important;
+}
+
+/* Pass Footer (QR & Barcode) */
+.pass-verification-footer {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 2.5rem;
+  align-items: center;
+}
+
+.qr-box-pass {
+  background: #ffffff;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 0.875rem;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.pass-qr-img {
+  width: 150px;
+  height: 150px;
+  display: block;
+  margin: 0 auto 0.5rem;
+}
+
+.qr-scan-label {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+}
+
+.barcode-box-pass {
+  display: flex;
+  flex-direction: column;
+}
+
+.ticket-code-display {
+  margin-bottom: 0.75rem;
+}
+
+.code-lbl {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+}
+
+.code-number {
+  font-family: var(--font-mono);
+  font-size: 1.85rem;
+  font-weight: 900;
+  color: var(--blue-700);
+  letter-spacing: 0.05em;
+}
+
+/* Simulated Barcode */
+.simulated-barcode {
+  background: #ffffff;
+  border: 1px dashed var(--border-light);
+  padding: 0.75rem;
+  border-radius: var(--radius-md);
+  margin-bottom: 0.75rem;
+}
+
+.barcode-bars {
+  height: 48px;
+  background: repeating-linear-gradient(
+    90deg,
+    #0f172a 0px,
+    #0f172a 3px,
+    transparent 3px,
+    transparent 6px,
+    #0f172a 6px,
+    #0f172a 10px,
+    transparent 10px,
+    transparent 12px,
+    #0f172a 12px,
+    #0f172a 14px,
+    transparent 14px,
+    transparent 18px
+  );
+  margin-bottom: 0.35rem;
+}
+
+.barcode-text {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-align: center;
+  letter-spacing: 0.25em;
+}
+
+.verification-notes {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.verification-notes p {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 0;
+}
+
+/* Print Overrides */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .artatix-ticket-pass {
+    box-shadow: none !important;
+    border: 2px solid #000000 !important;
+  }
+}
+
+@media (max-width: 991px) {
+  .artatix-ticket-card {
+    grid-template-columns: 1fr;
+  }
+  .ticket-poster-side {
+    height: 140px;
+  }
+  .ticket-info-lines {
+    grid-template-columns: 1fr;
+  }
+  .pass-info-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .pass-verification-footer {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+  .qr-box-pass {
+    margin: 0 auto;
+  }
+}
+

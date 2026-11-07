@@ -27,11 +27,13 @@ export function StaffLayout() {
         <div className="staff-header-inner">
           <div className="staff-brand">
             <Link to="/staff" className="brand-logo" style={{ textDecoration: 'none' }}>
-              <div className="logo-icon-wrapper staff-badge-icon">
+              <div className="logo-icon-wrapper staff-badge-icon" style={{ background: 'var(--yellow-400)', width: 36, height: 36, borderRadius: 10, display: 'grid', placeItems: 'center' }}>
                 <QrCode size={20} color="#0f172a" />
               </div>
               <div>
-                <span className="kios" style={{ fontSize: '1.4rem' }}>TixY <span style={{ fontSize: '0.85rem', color: '#FDB827', textTransform: 'uppercase', letterSpacing: 1, fontWeight: 800 }}>Staff</span></span>
+                <span style={{ fontSize: '1.35rem', fontWeight: 900, color: '#ffffff', letterSpacing: '-0.02em', marginLeft: 8 }}>
+                  ARTATIX <span style={{ fontSize: '0.75rem', color: 'var(--yellow-400)', textTransform: 'uppercase', letterSpacing: 1, fontWeight: 800 }}>Gate Staff</span>
+                </span>
               </div>
             </Link>
           </div>

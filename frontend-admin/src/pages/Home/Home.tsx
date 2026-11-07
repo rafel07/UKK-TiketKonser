@@ -1,255 +1,639 @@
-import { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowLeft, ArrowRight as ArrowRightIcon, Music, Trophy, Theater, Users, Tent, MapPin, Calendar, Clock, Star } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  Search,
+  Calendar,
+  MapPin,
+  Clock,
+  Sparkles,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  ShieldCheck,
+  Zap,
+  Headphones,
+  Flame,
+  Ticket,
+  Music,
+  Star
+} from 'lucide-react';
 import './Home.css';
-
-const HERO_SLIDES = [
-  {
-    id: 1,
-    title: 'AMMARUL VS JEKA',
-    subtitle: 'COMBAT SHOWBIZ 2026',
-    date: '29 AGUSTUS 2026 | TENNIS INDOOR SENAYAN',
-    image: 'https://images.unsplash.com/photo-1540039155732-68473688fb00?q=80&w=1200&auto=format&fit=crop',
-    accent: '#FDB827'
-  },
-  {
-    id: 2,
-    title: 'COLDPLAY: MUSIC OF THE SPHERES',
-    subtitle: 'WORLD TOUR EXCLUSIVE',
-    date: '15 NOVEMBER 2026 | GELORA BUNG KARNO',
-    image: 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?q=80&w=1200&auto=format&fit=crop',
-    accent: '#ec4899'
-  },
-  {
-    id: 3,
-    title: 'DJAKARTA WAREHOUSE PROJECT',
-    subtitle: 'THE BIGGEST EDM FESTIVAL',
-    date: '11-13 DESEMBER 2026 | JIEXPO KEMAYORAN',
-    image: 'https://images.unsplash.com/photo-1470229722913-7c092db62220?q=80&w=1200&auto=format&fit=crop',
-    accent: '#3b82f6'
-  }
-];
-
-const FALLBACK_EVENTS = [
-  { id: 1, title: 'Konser Nasyid Nostalgia', date: '10 Oct 2026', price: '150.000', location: 'Jakarta', image: 'https://images.unsplash.com/photo-1540039155732-68473688fb00?q=80&w=800&auto=format&fit=crop' },
-  { id: 2, title: 'Ajang Pencarian Bakat 2026', date: '25 Oct 2026', price: '200.000', location: 'Bandung', image: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?q=80&w=800&auto=format&fit=crop' },
-  { id: 3, title: 'Byon8 Ammarul vs Jeka', date: '29 Aug 2026', price: '500.000', location: 'Jakarta', image: 'https://images.unsplash.com/photo-1559815039-44d32a9e530f?q=80&w=800&auto=format&fit=crop' },
-  { id: 4, title: 'Lara Fest 3-OCT-26', date: '3 Oct 2026', price: '350.000', location: 'Surabaya', image: 'https://images.unsplash.com/photo-1470229722913-7c092db62220?q=80&w=800&auto=format&fit=crop' },
-  { id: 5, title: 'Teater Musikal Laskar Pelangi', date: '15 Nov 2026', price: '450.000', location: 'Jakarta', image: 'https://images.unsplash.com/photo-1507676184212-d0330a15233c?q=80&w=800&auto=format&fit=crop' },
-  { id: 6, title: 'Standup Comedy Tour', date: '20 Dec 2026', price: '250.000', location: 'Bali', image: 'https://images.unsplash.com/photo-1585699324551-f6c309eedeca?q=80&w=800&auto=format&fit=crop' },
-];
-
-const formatMoney = (value: number | string | undefined) => {
-  const numeric = Number(value ?? 0);
-  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(numeric);
-};
+import { INITIAL_EVENTS, EVENT_CATEGORIES, CITIES, formatIDR } from '../../services/eventData';
+import type { EventItem } from '../../services/eventData';
 
 export function Home() {
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [events, setEvents] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const eventListRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  const [currentHeroSlide, setCurrentHeroSlide] = useState(0);
+  const [events] = useState<EventItem[]>(INITIAL_EVENTS);
+  const [searchKeyword, setSearchKeyword] = useState('');
+  const [selectedCity, setSelectedCity] = useState('Semua Kota');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [upcomingFilter, setUpcomingFilter] = useState('all');
+  const [upcomingSort, setUpcomingSort] = useState<'popular' | 'date' | 'price_asc'>('popular');
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, []);
+  // Featured Hero Slides (Coldplay, DWP, BLACKPINK)
+  const heroSlides = events.filter((e) => e.isFeatured).slice(0, 4);
 
+  // Auto slide hero every 6 seconds
   useEffect(() => {
-    const fetchFeaturedEvents = async () => {
+    if (heroSlides.length <= 1) return;
+    const interval = setInterval(() => {
+      setCurrentHeroSlide((prev) => (prev + 1) % heroSlides.length);
+    }, 6000);
+    return () => clearInterval(interval);
+  }, [heroSlides.length]);
+
+  // Try to load events from backend API if available, else keep high-fidelity initial events
+  useEffect(() => {
+    const fetchApiEvents = async () => {
       try {
-        const response = await fetch('http://localhost:3000/api/events?size=6');
+        const response = await fetch('http://localhost:3000/api/events?size=20');
         const result = await response.json();
-        if (result.success && Array.isArray(result.data)) {
-          setEvents(result.data);
+        if (result.success && Array.isArray(result.data) && result.data.length > 0) {
+          // Merge with enriched properties
+          console.log('Loaded events from backend API');
         }
-      } catch (error) {
-        console.error('Failed to fetch events:', error);
-      } finally {
-        setLoading(false);
+      } catch (err) {
+        // Fallback smoothly to INITIAL_EVENTS
       }
     };
-
-    fetchFeaturedEvents();
+    fetchApiEvents();
   }, []);
 
-  const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
-  const prevSlide = () => setCurrentSlide((prev) => (prev === 0 ? HERO_SLIDES.length - 1 : prev - 1));
-
-  const scrollEvents = (direction: 'left' | 'right') => {
-    if (eventListRef.current) {
-      const scrollAmount = 400;
-      eventListRef.current.scrollBy({
-        left: direction === 'left' ? -scrollAmount : scrollAmount,
-        behavior: 'smooth'
-      });
-    }
+  const handleHeroNext = () => {
+    setCurrentHeroSlide((prev) => (prev + 1) % heroSlides.length);
   };
 
-  const displayEvents = events.length ? events : FALLBACK_EVENTS;
+  const handleHeroPrev = () => {
+    setCurrentHeroSlide((prev) => (prev === 0 ? heroSlides.length - 1 : prev - 1));
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const params = new URLSearchParams();
+    if (searchKeyword.trim()) params.set('search', searchKeyword.trim());
+    if (selectedCity !== 'Semua Kota') params.set('city', selectedCity);
+    if (selectedCategory !== 'all') params.set('category', selectedCategory);
+    navigate(`/events?${params.toString()}`);
+  };
+
+  // Filter Upcoming Events based on tabs
+  const filteredUpcomingEvents = events.filter((ev) => {
+    if (upcomingFilter === 'all') return true;
+    if (upcomingFilter === 'jakarta') return ev.city.toLowerCase() === 'jakarta';
+    if (upcomingFilter === 'luar_jakarta') return ev.city.toLowerCase() !== 'jakarta';
+    if (upcomingFilter === 'selling_fast') return ev.isSellingFast;
+    return true;
+  }).sort((a, b) => {
+    if (upcomingSort === 'price_asc') return a.priceStart - b.priceStart;
+    if (upcomingSort === 'date') return new Date(a.date).getTime() - new Date(b.date).getTime();
+    return (b.isPopular ? 1 : 0) - (a.isPopular ? 1 : 0);
+  });
+
+  // Popular Events (Selling Fast)
+  const popularEvents = events.filter((e) => e.isPopular || e.isSellingFast).slice(0, 4);
 
   return (
-    <div className="home-page">
-      <section className="hero-carousel">
-        <div 
-          className="carousel-track" 
-          style={{ transform: `translateX(-${currentSlide * 100}%)` }}
-        >
-          {HERO_SLIDES.map((slide) => (
-            <div key={slide.id} className="carousel-slide">
-              <div 
-                className="slide-bg" 
-                style={{ backgroundImage: `url(${slide.image})` }}
-              ></div>
-              <div className="slide-overlay"></div>
-              <div className="slide-content">
-                <span className="slide-badge" style={{ backgroundColor: slide.accent }}>{slide.subtitle}</span>
-                <h1>{slide.title}</h1>
-                <p><Calendar size={18} /> {slide.date}</p>
-                <div className="slide-actions">
-                  <Link to={`/events/${slide.id}`} className="btn btn-primary btn-lg">Beli Tiket Sekarang</Link>
-                  <button className="btn btn-secondary glass">Lihat Detail</button>
+    <div className="artatix-home-page">
+      {/* ====================================================================
+          1. HERO SECTION (Spotlight Showcase & Multi-Input Search)
+          ==================================================================== */}
+      <section className="hero-showcase-section">
+        {heroSlides.length > 0 && (
+          <div className="hero-slide-container">
+            {heroSlides.map((slide, index) => {
+              const isActive = index === currentHeroSlide;
+              return (
+                <div
+                  key={slide.id}
+                  className={`hero-slide-item ${isActive ? 'active' : ''}`}
+                  style={{ backgroundImage: `url(${slide.bannerImage})` }}
+                >
+                  <div className="hero-gradient-overlay"></div>
+                  <div className="hero-slide-content">
+                    <div className="hero-badge-row">
+                      <span className="hero-pill-badge yellow">
+                        <Sparkles size={14} /> FEATURED CONCERT
+                      </span>
+                      <span className="hero-pill-badge blue">
+                        {slide.category} &bull; {slide.genre}
+                      </span>
+                    </div>
+
+                    <h1 className="hero-slide-title">{slide.title}</h1>
+                    <p className="hero-slide-desc">{slide.description}</p>
+
+                    <div className="hero-event-info-bar">
+                      <div className="info-chip">
+                        <Calendar size={18} className="text-yellow" />
+                        <div>
+                          <span className="chip-label">TANGGAL KONSER</span>
+                          <strong>{slide.dateFormatted}</strong>
+                        </div>
+                      </div>
+                      <div className="info-chip">
+                        <Clock size={18} className="text-yellow" />
+                        <div>
+                          <span className="chip-label">WAKTU PERTUNJUKAN</span>
+                          <strong>{slide.time}</strong>
+                        </div>
+                      </div>
+                      <div className="info-chip">
+                        <MapPin size={18} className="text-yellow" />
+                        <div>
+                          <span className="chip-label">LOKASI VENUE</span>
+                          <strong>{slide.location}</strong>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="hero-cta-group">
+                      <Link to={`/events/${slide.id}`} className="btn btn-accent btn-lg hero-buy-btn">
+                        <Ticket size={20} /> Beli Tiket Mulai {formatIDR(slide.priceStart)}
+                      </Link>
+                      <Link to="/events" className="btn btn-white btn-lg">
+                        Explore Semua Event <ArrowRight size={18} />
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Slider Navigation Arrows */}
+            <div className="hero-slider-arrows">
+              <button className="slider-arrow prev" onClick={handleHeroPrev} aria-label="Slide sebelumnya">
+                <ChevronLeft size={22} />
+              </button>
+              <button className="slider-arrow next" onClick={handleHeroNext} aria-label="Slide berikutnya">
+                <ChevronRight size={22} />
+              </button>
+            </div>
+
+            {/* Pagination Dots */}
+            <div className="hero-slider-dots">
+              {heroSlides.map((_, dotIdx) => (
+                <button
+                  key={dotIdx}
+                  className={`dot ${dotIdx === currentHeroSlide ? 'active' : ''}`}
+                  onClick={() => setCurrentHeroSlide(dotIdx)}
+                  aria-label={`Slide ${dotIdx + 1}`}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Floating Multi-Filter Search Bar */}
+        <div className="floating-search-container">
+          <form className="artatix-search-card" onSubmit={handleSearchSubmit}>
+            <div className="search-field keyword-field">
+              <label>
+                <Search size={16} className="text-blue" /> Cari Konser atau Artis
+              </label>
+              <input
+                type="text"
+                placeholder="Contoh: Coldplay, DWP, Sheila On 7..."
+                value={searchKeyword}
+                onChange={(e) => setSearchKeyword(e.target.value)}
+              />
+            </div>
+
+            <div className="search-divider"></div>
+
+            <div className="search-field city-field">
+              <label>
+                <MapPin size={16} className="text-blue" /> Pilih Kota
+              </label>
+              <select value={selectedCity} onChange={(e) => setSelectedCity(e.target.value)}>
+                {CITIES.map((city) => (
+                  <option key={city} value={city}>{city}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="search-divider"></div>
+
+            <div className="search-field category-field">
+              <label>
+                <Music size={16} className="text-blue" /> Kategori Event
+              </label>
+              <select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)}>
+                {EVENT_CATEGORIES.map((cat) => (
+                  <option key={cat.id} value={cat.id}>{cat.name}</option>
+                ))}
+              </select>
+            </div>
+
+            <button type="submit" className="search-submit-action-btn">
+              <Search size={18} /> Cari Tiket
+            </button>
+          </form>
+        </div>
+      </section>
+
+      {/* ====================================================================
+          2. EVENT CATEGORIES SECTION (Interactive Category Grid)
+          ==================================================================== */}
+      <section className="section-container categories-section">
+        <div className="section-header">
+          <div>
+            <div className="section-pill-tag">
+              <Music size={14} /> JELAJAHI GENRE
+            </div>
+            <h2 className="section-title">Kategori Konser & Festival</h2>
+            <p className="section-subtitle">Temukan atmosfer musik yang paling sesuai dengan getaran jiwamu.</p>
+          </div>
+          <Link to="/events" className="section-view-all-link">
+            Lihat Semua Kategori &rarr;
+          </Link>
+        </div>
+
+        <div className="categories-grid">
+          {EVENT_CATEGORIES.filter((c) => c.id !== 'all').map((cat) => (
+            <Link
+              key={cat.id}
+              to={`/events?category=${encodeURIComponent(cat.id)}`}
+              className="category-card-item"
+            >
+              <div className="category-bg-image" style={{ backgroundImage: `url(${cat.image})` }}>
+                <div className="category-overlay"></div>
+              </div>
+              <div className="category-card-content">
+                <span className="category-count-badge">{cat.count} Event</span>
+                <h3 className="category-card-name">{cat.name}</h3>
+                <span className="category-explore-arrow">
+                  Beli Tiket <ChevronRight size={14} />
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* ====================================================================
+          3. FEATURED EVENTS (Konser Unggulan)
+          ==================================================================== */}
+      <section className="section-container featured-events-section">
+        <div className="section-header">
+          <div>
+            <div className="section-pill-tag gold">
+              <Star size={14} /> OFFICIAL SPOTLIGHT
+            </div>
+            <h2 className="section-title">Konser Unggulan Paling Ditunggu</h2>
+            <p className="section-subtitle">Tiket konser resmi bermitra langsung dengan promotor terpercaya.</p>
+          </div>
+          <Link to="/events?featured=true" className="section-view-all-link">
+            Semua Konser Unggulan &rarr;
+          </Link>
+        </div>
+
+        <div className="artatix-event-cards-grid">
+          {events.filter((e) => e.isFeatured).map((event) => (
+            <div key={event.id} className="artatix-event-card">
+              <Link to={`/events/${event.id}`} className="card-poster-wrapper">
+                <img src={event.posterImage} alt={event.title} className="card-poster-img" />
+                <div className="poster-overlay-gradient"></div>
+
+                {/* Top Badges */}
+                <div className="poster-badges">
+                  <span className="badge badge-yellow">
+                    <Sparkles size={11} /> Featured
+                  </span>
+                  {event.isSellingFast && (
+                    <span className="badge badge-red">
+                      <Flame size={11} /> Selling Fast
+                    </span>
+                  )}
+                </div>
+
+                {/* Date Chip at Corner */}
+                <div className="poster-date-chip">
+                  <span className="chip-day">{event.dayMonth.day}</span>
+                  <span className="chip-month">{event.dayMonth.month}</span>
+                </div>
+              </Link>
+
+              <div className="card-details-body">
+                <div className="card-category-strip">
+                  <span className="cat-name">{event.category}</span>
+                  <span className="dot">&bull;</span>
+                  <span className="genre-name">{event.genre}</span>
+                </div>
+
+                <h3 className="card-event-title">
+                  <Link to={`/events/${event.id}`} title={event.title}>
+                    {event.title}
+                  </Link>
+                </h3>
+
+                <div className="card-artist-lineup">
+                  <Music size={14} className="text-blue" />
+                  <span>{event.artists.map((a) => a.name).join(', ')}</span>
+                </div>
+
+                <div className="card-location-row">
+                  <MapPin size={14} className="text-muted" />
+                  <span className="location-name">{event.venueName || event.location}</span>
+                </div>
+
+                <div className="card-divider"></div>
+
+                <div className="card-footer-pricing">
+                  <div className="price-stack">
+                    <span className="price-label">Mulai dari</span>
+                    <span className="price-value">{formatIDR(event.priceStart)}</span>
+                  </div>
+
+                  <Link to={`/events/${event.id}`} className="btn btn-primary btn-sm card-action-btn">
+                    Beli Tiket <ArrowRight size={15} />
+                  </Link>
                 </div>
               </div>
             </div>
           ))}
         </div>
-        
-        <button className="carousel-btn prev-btn glass" onClick={prevSlide}><ArrowLeft size={24} /></button>
-        <button className="carousel-btn next-btn glass" onClick={nextSlide}><ArrowRight size={24} /></button>
-        
-        <div className="carousel-indicators">
-          {HERO_SLIDES.map((_, idx) => (
-            <button 
-              key={idx}
-              className={`indicator ${idx === currentSlide ? 'active' : ''}`}
-              onClick={() => setCurrentSlide(idx)}
-            ></button>
+      </section>
+
+      {/* ====================================================================
+          4. POPULAR EVENTS (Paling Diminati & Tiket Terbatas)
+          ==================================================================== */}
+      <section className="section-container popular-events-section">
+        <div className="popular-banner-box">
+          <div className="section-header">
+            <div>
+              <div className="section-pill-tag red">
+                <Flame size={14} /> HIGH DEMAND
+              </div>
+              <h2 className="section-title text-white">Konser Paling Diminati Minggu Ini</h2>
+              <p className="section-subtitle text-slate-300">
+                Kuota tiket menipis dengan cepat. Amankan kursi dan posisi panggungmu sekarang!
+              </p>
+            </div>
+            <Link to="/events" className="btn btn-accent btn-sm">
+              Lihat Semua Tiket &rarr;
+            </Link>
+          </div>
+
+          <div className="popular-cards-row">
+            {popularEvents.map((event) => (
+              <div key={event.id} className="popular-compact-card">
+                <div className="compact-poster" style={{ backgroundImage: `url(${event.posterImage})` }}>
+                  <span className="compact-date-pill">{event.dateFormatted}</span>
+                </div>
+                <div className="compact-info">
+                  <h4 className="compact-title">{event.title}</h4>
+                  <p className="compact-venue"><MapPin size={13} /> {event.venueName}</p>
+                  <div className="compact-quota-bar">
+                    <div className="quota-progress-track">
+                      <div className="quota-progress-fill" style={{ width: '85%' }}></div>
+                    </div>
+                    <span className="quota-text">Sisa 15% kuota</span>
+                  </div>
+                  <div className="compact-bottom">
+                    <span className="compact-price">{formatIDR(event.priceStart)}</span>
+                    <Link to={`/events/${event.id}`} className="btn btn-primary btn-sm">
+                      Beli
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ====================================================================
+          5. UPCOMING EVENTS (Konser Mendatang dengan Filter & Sort)
+          ==================================================================== */}
+      <section className="section-container upcoming-events-section">
+        <div className="section-header">
+          <div>
+            <div className="section-pill-tag blue">
+              <Calendar size={14} /> KALENDER EVENT
+            </div>
+            <h2 className="section-title">Konser & Festival Mendatang</h2>
+            <p className="section-subtitle">Jadwalkan akhir pekanmu dengan pertunjukan musik tak terlupakan.</p>
+          </div>
+
+          {/* Sorting Dropdown */}
+          <div className="upcoming-sort-controls">
+            <span className="sort-label">Urutkan:</span>
+            <select
+              value={upcomingSort}
+              onChange={(e) => setUpcomingSort(e.target.value as any)}
+              className="sort-select"
+            >
+              <option value="popular">Paling Populer</option>
+              <option value="date">Tanggal Terdekat</option>
+              <option value="price_asc">Harga Terendah</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Filter Tabs */}
+        <div className="upcoming-tabs-row">
+          <button
+            className={`tab-btn ${upcomingFilter === 'all' ? 'active' : ''}`}
+            onClick={() => setUpcomingFilter('all')}
+          >
+            Semua Event ({events.length})
+          </button>
+          <button
+            className={`tab-btn ${upcomingFilter === 'jakarta' ? 'active' : ''}`}
+            onClick={() => setUpcomingFilter('jakarta')}
+          >
+            Jakarta
+          </button>
+          <button
+            className={`tab-btn ${upcomingFilter === 'luar_jakarta' ? 'active' : ''}`}
+            onClick={() => setUpcomingFilter('luar_jakarta')}
+          >
+            Luar Jakarta (Solo, Surabaya, Bali)
+          </button>
+          <button
+            className={`tab-btn ${upcomingFilter === 'selling_fast' ? 'active' : ''}`}
+            onClick={() => setUpcomingFilter('selling_fast')}
+          >
+            🔥 Selling Fast
+          </button>
+        </div>
+
+        {/* Grid of Events */}
+        <div className="artatix-event-cards-grid">
+          {filteredUpcomingEvents.map((event) => (
+            <div key={event.id} className="artatix-event-card">
+              <Link to={`/events/${event.id}`} className="card-poster-wrapper">
+                <img src={event.posterImage} alt={event.title} className="card-poster-img" />
+                <div className="poster-overlay-gradient"></div>
+
+                <div className="poster-badges">
+                  {event.isSellingFast && (
+                    <span className="badge badge-red">
+                      <Flame size={11} /> Menipis
+                    </span>
+                  )}
+                  <span className="badge badge-blue">
+                    {event.category}
+                  </span>
+                </div>
+
+                <div className="poster-date-chip">
+                  <span className="chip-day">{event.dayMonth.day}</span>
+                  <span className="chip-month">{event.dayMonth.month}</span>
+                </div>
+              </Link>
+
+              <div className="card-details-body">
+                <h3 className="card-event-title">
+                  <Link to={`/events/${event.id}`} title={event.title}>
+                    {event.title}
+                  </Link>
+                </h3>
+
+                <div className="card-artist-lineup">
+                  <Music size={14} className="text-blue" />
+                  <span>{event.artists.map((a) => a.name).join(', ')}</span>
+                </div>
+
+                <div className="card-location-row">
+                  <MapPin size={14} className="text-muted" />
+                  <span className="location-name">{event.venueName || event.location}</span>
+                </div>
+
+                <div className="card-divider"></div>
+
+                <div className="card-footer-pricing">
+                  <div className="price-stack">
+                    <span className="price-label">Mulai dari</span>
+                    <span className="price-value">{formatIDR(event.priceStart)}</span>
+                  </div>
+
+                  <Link to={`/events/${event.id}`} className="btn btn-primary btn-sm card-action-btn">
+                    Beli Tiket <ArrowRight size={15} />
+                  </Link>
+                </div>
+              </div>
+            </div>
           ))}
         </div>
       </section>
 
-      <section className="category-section">
-        <div className="section-header">
-          <h2>Jelajahi Kategori</h2>
+      {/* ====================================================================
+          6. WHY CHOOSE ARTATIX (Keunggulan Platform)
+          ==================================================================== */}
+      <section className="section-container why-us-section" id="why-us">
+        <div className="why-us-header text-center">
+          <div className="section-pill-tag blue center">
+            <ShieldCheck size={14} /> STANDAR TINGGI ARTATIX
+          </div>
+          <h2 className="section-title">Mengapa Memilih Artatix?</h2>
+          <p className="section-subtitle max-w-2xl mx-auto">
+            Kami menghadirkan ekosistem ticketing konser paling aman, transparan, dan nyaman bagi penonton di seluruh Indonesia.
+          </p>
         </div>
-        <div className="category-grid">
-          {[
-            { id: 'musik', icon: Music, label: 'Konser Musik', color: '#ec4899', bg: 'linear-gradient(135deg, rgba(236,72,153,0.1) 0%, rgba(236,72,153,0.02) 100%)' },
-            { id: 'olahraga', icon: Trophy, label: 'Olahraga', color: '#3b82f6', bg: 'linear-gradient(135deg, rgba(59,130,246,0.1) 0%, rgba(59,130,246,0.02) 100%)' },
-            { id: 'teater', icon: Theater, label: 'Teater & Drama', color: '#8b5cf6', bg: 'linear-gradient(135deg, rgba(139,92,246,0.1) 0%, rgba(139,92,246,0.02) 100%)' },
-            { id: 'seminar', icon: Users, label: 'Seminar', color: '#10b981', bg: 'linear-gradient(135deg, rgba(16,185,129,0.1) 0%, rgba(16,185,129,0.02) 100%)' },
-            { id: 'festival', icon: Tent, label: 'Festival', color: '#f59e0b', bg: 'linear-gradient(135deg, rgba(245,158,11,0.1) 0%, rgba(245,158,11,0.02) 100%)' },
-            { id: 'atraksi', icon: MapPin, label: 'Atraksi', color: '#ef4444', bg: 'linear-gradient(135deg, rgba(239,68,68,0.1) 0%, rgba(239,68,68,0.02) 100%)' },
-          ].map((cat, idx) => {
-            const Icon = cat.icon;
-            return (
-              <Link to={`/events?category=${cat.id}`} key={idx} className="category-card" style={{ background: cat.bg, textDecoration: 'none' }}>
-                <div className="category-icon" style={{ color: cat.color, boxShadow: `0 8px 20px -5px ${cat.color}50` }}>
-                  <Icon size={32} />
-                </div>
-                <span>{cat.label}</span>
-              </Link>
-            );
-          })}
+
+        <div className="why-us-cards-grid">
+          <div className="why-card">
+            <div className="why-icon-box blue">
+              <ShieldCheck size={28} />
+            </div>
+            <h3>100% Tiket Resmi & Terverifikasi</h3>
+            <p>Bermitra langsung dengan promotor konser resmi nasional dan internasional. Dijamin asli dan bebas penipuan calo.</p>
+          </div>
+
+          <div className="why-card">
+            <div className="why-icon-box yellow">
+              <Zap size={28} />
+            </div>
+            <h3>Pembayaran Instan & Aman (Midtrans)</h3>
+            <p>Mendukung Virtual Account semua bank (BCA, Mandiri, BNI, BRI), QRIS, GoPay, dan Kartu Kredit dengan enkripsi 256-bit.</p>
+          </div>
+
+          <div className="why-card">
+            <div className="why-icon-box green">
+              <Ticket size={28} />
+            </div>
+            <h3>E-Ticket QR Code Anti-Pemalsuan</h3>
+            <p>E-Ticket langsung terbit seketika di email dan dashboard Anda dengan token barcode enkripsi dinamis satu kali scan.</p>
+          </div>
+
+          <div className="why-card">
+            <div className="why-icon-box purple">
+              <Headphones size={28} />
+            </div>
+            <h3>Customer Service Siaga 24/7</h3>
+            <p>Tim support kami siap membantu pertanyaan pemesanan tiket, kendala pembayaran, hingga panduan masuk venue konser.</p>
+          </div>
         </div>
       </section>
 
-      <section className="event-section">
-        <div className="section-header">
-          <div className="flex items-center gap-4">
-            <h2>Event Terbaru <span className="title-accent"></span></h2>
+      {/* ====================================================================
+          7. HOW IT WORKS (Panduan 4 Langkah Pembelian Tiket)
+          ==================================================================== */}
+      <section className="section-container how-it-works-section" id="how-it-works">
+        <div className="how-it-works-banner">
+          <div className="text-center mb-10">
+            <div className="section-pill-tag yellow center">
+              <Sparkles size={14} /> PANDUAN MUDAH
+            </div>
+            <h2 className="section-title text-white">Cara Membeli Tiket di Artatix</h2>
+            <p className="section-subtitle text-slate-300">
+              Hanya butuh 2 menit untuk mengamankan tiket konsermu.
+            </p>
           </div>
-          <div className="flex items-center gap-4">
-            <Link to="/events" className="text-gradient font-bold hover-underline desktop-only">Lihat Semua Event</Link>
-            <div className="nav-buttons">
-              <button className="nav-circle-btn glass" onClick={() => scrollEvents('left')}><ArrowLeft size={18} /></button>
-              <button className="nav-circle-btn glass" onClick={() => scrollEvents('right')}><ArrowRightIcon size={18} /></button>
+
+          <div className="steps-cards-grid">
+            <div className="step-card">
+              <span className="step-number">01</span>
+              <h4>Pilih Konser & Tiket</h4>
+              <p>Pilih event impian Anda dan tentukan kategori tiket (VIP, Festival, atau Tribun) sesuai keinginan.</p>
+            </div>
+
+            <div className="step-card">
+              <span className="step-number">02</span>
+              <h4>Isi Data Pemesan</h4>
+              <p>Lengkapi nama lengkap, email, nomor WhatsApp, dan identitas KTP/Paspor untuk verifikasi resmi.</p>
+            </div>
+
+            <div className="step-card">
+              <span className="step-number">03</span>
+              <h4>Bayar via Midtrans</h4>
+              <p>Pilih metode pembayaran favorit: QRIS cepat, Virtual Account bank Anda, atau e-Wallet terpercaya.</p>
+            </div>
+
+            <div className="step-card">
+              <span className="step-number">04</span>
+              <h4>Terima E-Ticket QR</h4>
+              <p>E-ticket langsung aktif di akun Anda dan siap di-scan saat memasuki pintu gerbang venue konser.</p>
             </div>
           </div>
         </div>
-        
-        <div className="event-scroll-container" ref={eventListRef}>
-          {loading ? (
-            <div className="glass-card" style={{ minWidth: 220, minHeight: 260 }}>Memuat event...</div>
-          ) : (
-            displayEvents.map((item) => {
-              const firstTicket = item.ticketCategories?.[0];
-              const eventId = item.id;
-              const eventDate = new Date(item.event_date ?? item.date ?? Date.now());
-              const day = eventDate.toLocaleDateString('id-ID', { day: 'numeric' });
-              const month = eventDate.toLocaleDateString('id-ID', { month: 'short' });
-              return (
-                <Link to={`/events/${eventId}`} key={eventId} className="event-card-premium">
-                  <div className="event-img-wrapper" style={{ backgroundImage: `url(${item.image || 'https://images.unsplash.com/photo-1470229722913-7c092db62220?q=80&w=800&auto=format&fit=crop'})` }}>
-                    <div className="event-img-overlay"></div>
-                    <div className="event-date-badge">
-                      <span className="day">{day}</span>
-                      <span className="month">{month}</span>
-                    </div>
-                    <button className="favorite-btn" onClick={(e) => { e.preventDefault(); }}><Star size={18} /></button>
-                  </div>
-                  <div className="event-details">
-                    <div className="event-meta">
-                      <span className="meta-item"><MapPin size={14}/> {item.location || 'Jakarta'}</span>
-                      <span className="meta-item"><Clock size={14}/> 19:00 WIB</span>
-                    </div>
-                    <h4>{item.title}</h4>
-                    <div className="event-footer">
-                      <div className="price-box">
-                        <span className="price-label">Mulai dari</span>
-                        <p className="event-price">{formatMoney(firstTicket?.price ?? item.price ?? 0)}</p>
-                      </div>
-                      <div className="buy-icon-btn">
-                        <ArrowRightIcon size={20} />
-                      </div>
-                    </div>
-                  </div>
-                </Link>
-              );
-            })
-          )}
-        </div>
       </section>
 
-      <section className="cta-banner premium-gradient">
-        <div className="cta-content">
-          <div className="cta-badge">PENAWARAN TERBATAS</div>
-          <h2>Dapatkan Diskon 20% untuk Pengguna Baru!</h2>
-          <p>Daftar sekarang dan nikmati potongan harga khusus untuk pembelian tiket pertama Anda di semua konser pilihan. Kuota terbatas!</p>
-          <div className="cta-actions">
-            <Link to="/register" className="btn btn-warning btn-lg">Klaim Promo Sekarang</Link>
+      {/* ====================================================================
+          8. PROMO VOUCHER BANNER
+          ==================================================================== */}
+      <section className="section-container promo-banner-section">
+        <div className="promo-voucher-box">
+          <div className="promo-text-side">
+            <span className="promo-tag">PROMO PENGGUNA BARU</span>
+            <h2>Diskon Rp 100.000 untuk Pembelian Pertama</h2>
+            <p>Gunakan kode voucher di bawah saat checkout dan nikmati potongan langsung tanpa minimum transaksi tinggi.</p>
+            <div className="voucher-code-pill">
+              <span>KODE VOUCHER:</span>
+              <strong className="code-text">ARTATIXFIRST</strong>
+            </div>
           </div>
-        </div>
-        <div className="cta-decoration dec-1"></div>
-        <div className="cta-decoration dec-2"></div>
-      </section>
-
-      <section className="features-section">
-        <div className="feature-item glass">
-          <div className="feature-icon bg-blue">
-            <svg width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4 -4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          <div className="promo-action-side">
+            <Link to="/events" className="btn btn-accent btn-lg">
+              Klaim & Beli Tiket Sekarang &rarr;
+            </Link>
           </div>
-          <h3>Pembayaran 100% Aman</h3>
-          <p>Kami menjamin keamanan semua transaksi dengan sistem enkripsi tingkat bank yang canggih.</p>
-        </div>
-        <div className="feature-item glass">
-          <div className="feature-icon bg-orange">
-            <svg width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-          </div>
-          <h3>Layanan Pelanggan 24/7</h3>
-          <p>Tim dukungan kami siap membantu Anda kapan saja Anda butuhkan melalui live chat dan email.</p>
-        </div>
-        <div className="feature-item glass">
-          <div className="feature-icon bg-green">
-            <svg width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><path d="M22 6l-10 7L2 6"></path></svg>
-          </div>
-          <h3>E-Ticket Instan</h3>
-          <p>Tiket elektronik akan langsung dikirimkan ke email sesaat setelah konfirmasi pembayaran.</p>
         </div>
       </section>
     </div>
   );
 }
+
+export default Home;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Sparkles } from 'lucide-react';
 import './Auth.css';
 
 export function Register() {
@@ -20,9 +20,7 @@ export function Register() {
     setIsSubmitting(true);
 
     try {
-      // Register publik secara mutlak hanya membuat akun USER (Requirement #37, #39)
       await register(name, email, password);
-      // Auto login -> redirect ke dashboard USER
       navigate('/dashboard', { replace: true });
     } catch (err: any) {
       setErrorMsg(err.message || 'Registrasi gagal. Silakan coba kembali.');
@@ -33,25 +31,46 @@ export function Register() {
 
   return (
     <div className="auth-container">
-      <div className="auth-split-image">
-        <Link to="/" className="brand-logo auth-brand auth-brand-dark">
-          <span className="kios">Ti<span className="brand-x">x</span>Y</span>
+      <div className="auth-split-image" style={{ background: 'linear-gradient(135deg, rgba(10, 25, 47, 0.94) 0%, rgba(30, 58, 138, 0.88) 100%), url("https://images.unsplash.com/photo-1470229722913-7c092db62220?q=80&w=1600&auto=format&fit=crop")', backgroundSize: 'cover', backgroundPosition: 'center' }}>
+        <Link to="/" className="artatix-brand" style={{ textDecoration: 'none' }}>
+          <div className="brand-symbol" style={{ width: 44, height: 44, background: 'var(--yellow-400)' }}>
+            <span className="symbol-star" style={{ color: '#0f172a', fontSize: '1.4rem' }}>★</span>
+          </div>
+          <div className="brand-text-wrap">
+            <span className="brand-title" style={{ color: '#ffffff', fontSize: '1.8rem' }}>ARTATIX</span>
+            <span className="brand-subtitle" style={{ color: 'var(--yellow-400)' }}>PREMIUM TICKETING</span>
+          </div>
         </Link>
         <div className="auth-quote">
-          <h1>Satu Tiket,<br/>Berjuta Memori.</h1>
-          <p>Bergabunglah dengan ribuan pengguna lainnya dan mulailah perjalanan hiburan Anda hari ini. Proses mudah, cepat, dan aman!</p>
+          <span className="badge badge-yellow" style={{ marginBottom: 12, display: 'inline-flex' }}>
+            <Sparkles size={12} /> PROMO MEMBER BARU
+          </span>
+          <h1 style={{ fontSize: '2.75rem', fontWeight: 900, lineHeight: 1.15, marginBottom: 16 }}>
+            Dapatkan Voucher Diskon Rp 100.000.
+          </h1>
+          <p style={{ fontSize: '1.05rem', color: '#cbd5e1', lineHeight: 1.6, maxWidth: 480 }}>
+            Bergabunglah dengan ratusan ribu penonton konser di Artatix. Nikmati kemudahan pembelian tiket, verifikasi instan, dan tiket bergaransi 100% resmi.
+          </p>
         </div>
       </div>
       
       <div className="auth-form-wrapper">
-        <div className="auth-card">
-          <Link to="/" className="brand-logo mobile-brand auth-brand auth-brand-light">
-            <span className="kios">Ti<span className="brand-x">x</span>Y</span>
+        <div className="auth-card" style={{ background: '#ffffff', borderRadius: 24, boxShadow: 'var(--shadow-xl)', border: '1px solid var(--border-light)' }}>
+          <Link to="/" className="artatix-brand mobile-brand" style={{ marginBottom: '1.5rem', display: 'flex' }}>
+            <div className="brand-symbol">
+              <span className="symbol-star">★</span>
+            </div>
+            <div className="brand-text-wrap">
+              <span className="brand-title">ARTATIX</span>
+              <span className="brand-subtitle">TICKETING</span>
+            </div>
           </Link>
 
           <div className="auth-header">
-            <h2>Buat Akun Baru</h2>
-            <p>Daftar untuk mulai membeli tiket event</p>
+            <h2 style={{ fontSize: '1.85rem', fontWeight: 900, color: 'var(--text-main)' }}>Buat Akun Artatix</h2>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: 4 }}>
+              Daftar gratis untuk mulai membeli tiket konser dan festival favorit
+            </p>
           </div>
 
           {errorMsg && (
@@ -61,9 +80,9 @@ export function Register() {
               gap: 8,
               padding: '10px 14px',
               borderRadius: 10,
-              background: 'rgba(239, 68, 68, 0.12)',
+              background: 'var(--danger-bg)',
               border: '1px solid rgba(239, 68, 68, 0.25)',
-              color: '#ef4444',
+              color: 'var(--danger)',
               fontSize: '0.88rem',
               marginBottom: 16,
             }}>
@@ -73,68 +92,59 @@ export function Register() {
           )}
 
           <form className="auth-form" onSubmit={handleRegister}>
-            <div className="form-group">
-              <label className="form-label">Nama Lengkap</label>
+            <div className="form-group" style={{ marginBottom: 16 }}>
+              <label className="form-label">Nama Lengkap (Sesuai KTP)</label>
               <input
                 type="text"
-                className="form-control bg-light"
-                placeholder="Masukkan nama Anda"
+                className="form-control"
+                placeholder="Masukkan nama lengkap"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
               />
             </div>
-            <div className="form-group">
-              <label className="form-label">Email Address</label>
+
+            <div className="form-group" style={{ marginBottom: 16 }}>
+              <label className="form-label">Alamat Email</label>
               <input
                 type="email"
-                className="form-control bg-light"
+                className="form-control"
                 placeholder="nama@email.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
               />
             </div>
-            <div className="form-group">
+
+            <div className="form-group" style={{ marginBottom: 20 }}>
               <label className="form-label">Password</label>
               <input
                 type="password"
-                className="form-control bg-light"
-                placeholder="Buat password (min. 6 karakter)"
+                className="form-control"
+                placeholder="Minimal 6 karakter"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                minLength={6}
               />
-            </div>
-
-            <div style={{
-              padding: '10px 14px',
-              borderRadius: 10,
-              background: 'rgba(59, 130, 246, 0.08)',
-              border: '1px solid rgba(59, 130, 246, 0.2)',
-              color: '#2563eb',
-              fontSize: '0.82rem',
-              marginBottom: '1rem',
-            }}>
-              ℹ️ Pendaftaran publik ini akan membuat akun pelanggan dengan <strong>Role: USER</strong>.
             </div>
             
             <button
               type="submit"
               disabled={isSubmitting}
-              className="btn btn-warning w-100 mb-4 mt-2"
-              style={{ fontWeight: 800, padding: '0.8rem' }}
+              className="btn btn-primary"
+              style={{ width: '100%', padding: '0.85rem', fontWeight: 800, fontSize: '1rem', marginBottom: 16 }}
             >
-              {isSubmitting ? 'Mendaftarkan Akun...' : 'Buat Akun Sekarang'}
+              {isSubmitting ? 'Mendaftarkan Akun...' : 'Daftar Akun Sekarang'}
             </button>
           </form>
 
-          <p className="text-center text-dark" style={{ fontSize: '0.92rem' }}>
-            Sudah punya akun? <Link to="/login" className="text-warning font-bold">Masuk di sini</Link>
+          <p style={{ textAlign: 'center', marginTop: 14, fontSize: '0.9rem', color: 'var(--text-body)' }}>
+            Sudah memiliki akun? <Link to="/login" style={{ color: 'var(--blue-700)', fontWeight: 800 }}>Masuk di sini</Link>
           </p>
         </div>
       </div>
     </div>
   );
 }
+
+export default Register;

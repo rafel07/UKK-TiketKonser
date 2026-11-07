@@ -1,130 +1,140 @@
-import { MapPin, Search, X } from 'lucide-react';
+import { MapPin, Search, X, Music, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import './Regions.css';
-
-const regions = [
-  {
-    name: 'Jabodetabekpunjur',
-    areas: 'Jakarta, Bogor, Depok, Tangerang, Bekasi, Puncak, Cianjur',
-  },
-  {
-    name: 'Gerbangkertosusila',
-    areas: 'Gresik, Bangkalan, Mojokerto, Surabaya, Sidoarjo, Lamongan',
-  },
-  {
-    name: 'Cekungan Bandung',
-    areas: 'Bandung, Cimahi, Kab. Bandung, Kab. Bandung Barat, sebagian Sumedang',
-  },
-  {
-    name: 'Mebidangro',
-    areas: 'Medan, Binjai, Deli Serdang, Karo',
-  },
-  {
-    name: 'Kedungsepur',
-    areas: 'Kendal, Demak, Semarang, Salatiga, Kab. Semarang, Purwodadi',
-  },
-  {
-    name: 'Patungraya Agung',
-    areas: 'Palembang, Banyuasin, Ogan Ilir, OKI',
-  },
-  {
-    name: 'Sarbagita',
-    areas: 'Denpasar, Badung, Gianyar, Tabanan',
-  },
-  {
-    name: 'Mamminasata',
-    areas: 'Makassar, Maros, Sungguminasa/Gowa, Takalar',
-  },
-  {
-    name: 'Banjarbakula',
-    areas: 'Banjarmasin, Banjarbaru, Kab. Banjar, Barito Kuala, Tanah Laut',
-  },
-  {
-    name: 'Batam',
-    areas: 'Wilayah Pulau Batam dan sekitarnya',
-  },
-];
-
-const provinces = [
-  'DI Yogyakarta', 'DKI Jakarta', 'Jawa Tengah', 'Jawa Barat', 'Kalimantan Barat',
-  'Nusa Tenggara Barat (NTB)', 'Kalimantan Selatan', 'Kepulauan Riau', 'Papua Barat',
-  'Sumatera Barat', 'Aceh (NAD)', 'Bengkulu', 'Gorontalo', 'Lampung', 'Papua Pegunungan',
-  'Papua Selatan', 'Sulawesi Selatan', 'Banten', 'Kalimantan Utara', 'Maluku Utara',
-  'Nusa Tenggara Timur (NTT)', 'Papua', 'Sumatera Selatan', 'Papua Tengah', 'Sumatera Utara',
-  'Bali', 'Jawa Timur', 'Kalimantan Timur', 'Maluku', 'Sulawesi Utara', 'Sulawesi Tengah',
-  'Sulawesi Tenggara', 'Riau', 'Jambi', 'Kepulauan Bangka Belitung', 'Sulawesi Barat',
-  'Kalimantan Tengah',
-];
-
-function RegionList() {
-  return (
-    <>
-      <div className="regions-heading">
-        <span className="regions-eyebrow"><MapPin size={16} /> Area layanan</span>
-        <h1>Daerah</h1>
-        <p>Temukan event dan pengalaman terbaik di kawasan pilihanmu.</p>
-      </div>
-
-      <div className="regions-grid">
-        {regions.map((region) => (
-          <article className="region-card" key={region.name}>
-            <div className="region-icon"><MapPin size={20} /></div>
-            <div>
-              <h2>{region.name}</h2>
-              <p>{region.areas}</p>
-            </div>
-          </article>
-        ))}
-      </div>
-    </>
-  );
-}
+import { EVENT_CATEGORIES, CITIES } from '../../services/eventData';
 
 export function Regions() {
+  const [search, setSearch] = useState('');
+
+  const filteredCategories = EVENT_CATEGORIES.filter((c) =>
+    c.id !== 'all' && c.name.toLowerCase().includes(search.toLowerCase())
+  );
+
   return (
-    <section className="regions-page">
-      <RegionList />
-    </section>
+    <div style={{ maxWidth: 1240, margin: '0 auto', padding: '3rem 1.25rem 5rem' }}>
+      <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
+        <span className="badge badge-yellow" style={{ marginBottom: 8 }}>
+          KATEGORI & DAERAH KONSER
+        </span>
+        <h1 style={{ fontSize: '2.5rem', fontWeight: 900, color: 'var(--text-main)', margin: '0 0 10px 0', letterSpacing: '-0.02em' }}>
+          Jelajahi Berdasarkan Kategori & Kota
+        </h1>
+        <p style={{ color: 'var(--text-muted)', fontSize: '1.05rem', maxWidth: 640, margin: '0 auto' }}>
+          Temukan festival musik impian Anda dari berbagai genre favorit atau cari konser di kota terdekat.
+        </p>
+
+        {/* Search */}
+        <div style={{ maxWidth: 480, margin: '1.75rem auto 0', position: 'relative' }}>
+          <Search size={18} style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+          <input
+            type="text"
+            className="form-control"
+            placeholder="Cari kategori atau kota..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            style={{ paddingLeft: '2.75rem', borderRadius: 999 }}
+          />
+        </div>
+      </div>
+
+      {/* 1. Main 8 Concert Categories */}
+      <h2 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '1.5rem', color: 'var(--text-main)' }}>
+        Kategori Konser & Festival
+      </h2>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.5rem', marginBottom: '3.5rem' }}>
+        {filteredCategories.map((cat) => (
+          <Link
+            key={cat.id}
+            to={`/events?category=${encodeURIComponent(cat.id)}`}
+            className="artatix-card"
+            style={{
+              padding: '1.75rem',
+              borderRadius: 20,
+              textDecoration: 'none',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              transition: 'all 0.25s',
+              border: '1.5px solid var(--border-light)',
+            }}
+          >
+            <div>
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--blue-50)', color: 'var(--blue-700)', display: 'grid', placeItems: 'center', marginBottom: 16 }}>
+                <Music size={22} />
+              </div>
+              <h3 style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-main)', margin: '0 0 6px 0' }}>{cat.name}</h3>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', margin: 0 }}>
+                {cat.count} Konser & Pertunjukan Aktif
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 24, paddingTop: 14, borderTop: '1px solid var(--border-light)', color: 'var(--blue-700)', fontWeight: 700, fontSize: '0.875rem' }}>
+              <span>Lihat Jadwal</span>
+              <ChevronRight size={16} />
+            </div>
+          </Link>
+        ))}
+      </div>
+
+      {/* 2. City Hubs */}
+      <h2 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '1.5rem', color: 'var(--text-main)' }}>
+        Kota Penyelenggara Konser
+      </h2>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
+        {CITIES.filter(c => c !== 'Semua Kota').map((city) => (
+          <Link
+            key={city}
+            to={`/events?city=${encodeURIComponent(city)}`}
+            className="artatix-card"
+            style={{
+              padding: '1.25rem',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 12,
+              borderRadius: 14,
+              color: 'var(--text-main)',
+              fontWeight: 700,
+            }}
+          >
+            <MapPin size={18} color="var(--blue-700)" />
+            <span>{city}</span>
+          </Link>
+        ))}
+      </div>
+    </div>
   );
 }
 
 export function RegionsModal({ onClose }: { onClose: () => void }) {
-  const [searchTerm, setSearchTerm] = useState('');
-  const filteredProvinces = provinces.filter((province) =>
-    province.toLowerCase().includes(searchTerm.toLowerCase()),
-  );
+  const navigate = useNavigate();
 
   return (
-    <div className="regions-modal-backdrop" onClick={onClose}>
-      <section className="regions-modal" role="dialog" aria-modal="true" aria-labelledby="regions-title" onClick={(event) => event.stopPropagation()}>
-        <button className="regions-modal-close" onClick={onClose} aria-label="Tutup daftar daerah">
-          <X size={20} />
-        </button>
-        <div className="province-picker">
-          <h1 id="regions-title">Cari Nama Provinsi</h1>
-          <label className="province-search">
-            <Search size={20} />
-            <input
-              type="search"
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
-              placeholder="Cari Nama Provinsi"
-              aria-label="Cari nama provinsi"
-            />
-          </label>
-          <h2>Semua Lokasi di Indonesia</h2>
-          <div className="province-list">
-            <button className="province-chip selected" type="button">
-              <MapPin size={20} /> Semua Lokasi
+    <div className="modal-backdrop-qr" onClick={onClose}>
+      <div className="modal-dialog-qr" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 540 }}>
+        <button className="modal-close-btn" onClick={onClose}><X size={20} /></button>
+        <h3 style={{ fontSize: '1.35rem', fontWeight: 800, marginBottom: 16 }}>Pilih Kategori Konser</h3>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, textAlign: 'left' }}>
+          {EVENT_CATEGORIES.filter(c => c.id !== 'all').map((cat) => (
+            <button
+              key={cat.id}
+              className="btn btn-secondary btn-sm"
+              style={{ justifyContent: 'flex-start', padding: '0.75rem 1rem' }}
+              onClick={() => {
+                navigate(`/events?category=${encodeURIComponent(cat.id)}`);
+                onClose();
+              }}
+            >
+              <Music size={14} color="var(--blue-700)" />
+              <span>{cat.name}</span>
             </button>
-            {filteredProvinces.map((province) => (
-              <button className="province-chip" type="button" key={province}>
-                {province}
-              </button>
-            ))}
-          </div>
+          ))}
         </div>
-      </section>
+      </div>
     </div>
   );
 }
+
+export default Regions;

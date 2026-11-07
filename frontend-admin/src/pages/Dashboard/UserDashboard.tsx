@@ -1,291 +1,373 @@
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, Ticket, ShoppingBag, ArrowRight, Sparkles, MapPin } from 'lucide-react';
+import {
+  Calendar,
+  Ticket,
+  CreditCard,
+  Sparkles,
+  MapPin,
+  Clock,
+  CheckCircle2,
+  QrCode
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { TicketStore } from '../../services/ticketStore';
+import type { ETicket, OrderRecord } from '../../services/ticketStore';
+import { formatIDR } from '../../services/eventData';
 
 export function UserDashboard() {
   const { user } = useAuth();
-  const userName = user?.name ? user.name.split(' ')[0] : 'Sobat TixY';
 
-  const recommendedEvents = [
-    {
-      id: '3',
-      title: 'Ammarul vs Jeka - Combat Showbiz',
-      date: '29 Agu 2026',
-      location: 'Tennis Indoor Senayan, Jakarta',
-      price: 'Rp500.000',
-      image: 'https://images.unsplash.com/photo-1540039155732-68473688fb00?q=80&w=600&auto=format&fit=crop',
-      badge: 'Hot Match',
-    },
-    {
-      id: '2',
-      title: 'Coldplay: Music of the Spheres',
-      date: '15 Nov 2026',
-      location: 'Gelora Bung Karno, Jakarta',
-      price: 'Rp1.200.000',
-      image: 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?q=80&w=600&auto=format&fit=crop',
-      badge: 'Selling Fast',
-    },
-    {
-      id: '4',
-      title: 'Djakarta Warehouse Project 2026',
-      date: '11-13 Des 2026',
-      location: 'JIExpo Kemayoran, Jakarta',
-      price: 'Rp950.000',
-      image: 'https://images.unsplash.com/photo-1470229722913-7c092db62220?q=80&w=600&auto=format&fit=crop',
-      badge: 'Festival',
-    },
-  ];
+  const [activeTab, setActiveTab] = useState<'overview' | 'tickets' | 'orders' | 'profile'>('overview');
+  const [tickets, setTickets] = useState<ETicket[]>([]);
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
+
+  // Profile edit state
+  const [profileName, setProfileName] = useState(user?.name || 'Nadindra Putra');
+  const [profilePhone, setProfilePhone] = useState(user?.phone || '081234567890');
+  const [profileSaved, setProfileSaved] = useState(false);
+
+  useEffect(() => {
+    setTickets(TicketStore.getETickets());
+    setOrders(TicketStore.getOrders());
+  }, []);
+
+  const validTickets = tickets.filter(t => t.status === 'VALID');
+  const totalSpend = orders
+    .filter(o => o.paymentStatus === 'VERIFIED')
+    .reduce((sum, o) => sum + o.totalAmount, 0);
+
+  const nextUpcomingTicket = validTickets[0];
+
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    setProfileSaved(true);
+    setTimeout(() => setProfileSaved(false), 3000);
+  };
 
   return (
-    <div style={{ maxWidth: 1200, margin: '0 auto', padding: '2rem 1.25rem' }}>
-      {/* 1. Greeting Header */}
-      <div className="glass-card mb-4" style={{
-        padding: '2rem 2.25rem',
-        borderRadius: 24,
-        background: 'linear-gradient(135deg, rgba(253, 184, 39, 0.12) 0%, rgba(15, 23, 42, 0.8) 100%)',
-        border: '1px solid rgba(253, 184, 39, 0.25)',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: '1.5rem',
-      }}>
-        <div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 12px', borderRadius: 999, background: 'rgba(253, 184, 39, 0.15)', color: '#FDB827', fontSize: '0.85rem', fontWeight: 700, marginBottom: 8 }}>
-            <Sparkles size={14} /> USER DASHBOARD
+    <div style={{ maxWidth: 1240, margin: '0 auto', padding: '2.5rem 1.25rem 5rem' }}>
+      {/* 1. User Hero Profile Banner */}
+      <div
+        className="artatix-card"
+        style={{
+          background: 'linear-gradient(135deg, #0a192f 0%, #1e3a8a 100%)',
+          color: '#ffffff',
+          padding: '2.5rem',
+          borderRadius: 24,
+          marginBottom: '2rem',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '1.5rem',
+          border: '1px solid rgba(255, 255, 255, 0.1)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
+          <div
+            style={{
+              width: 72,
+              height: 72,
+              borderRadius: '50%',
+              background: 'var(--yellow-400)',
+              color: '#0f172a',
+              display: 'grid',
+              placeItems: 'center',
+              fontSize: '2rem',
+              fontWeight: 900,
+              boxShadow: '0 4px 15px rgba(250, 204, 21, 0.4)',
+            }}
+          >
+            {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
           </div>
-          <h1 style={{ fontSize: '2.2rem', fontWeight: 800, margin: '0 0 6px 0', letterSpacing: '-0.5px' }}>
-            Halo, {userName} 👋
-          </h1>
-          <p style={{ color: '#94a3b8', margin: 0, fontSize: '1.05rem' }}>
-            Selamat datang di TixY. Kelola tiket, pantau event mendatang, dan riwayat pesanan Anda di sini.
-          </p>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+              <span className="badge badge-yellow">MEMBER RESMI ARTATIX</span>
+              <span style={{ fontSize: '0.8rem', color: '#93c5fd' }}>&bull; Akun Terverifikasi</span>
+            </div>
+            <h1 style={{ fontSize: '2.1rem', fontWeight: 900, color: '#ffffff', margin: 0 }}>
+              Halo, {user?.name || 'Sobat Artatix'} 👋
+            </h1>
+            <p style={{ color: '#cbd5e1', margin: '4px 0 0 0', fontSize: '0.95rem' }}>
+              {user?.email || 'user@tixy.com'} &bull; {user?.phone || '081234567890'}
+            </p>
+          </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.75rem' }}>
-          <Link to="/events" className="btn btn-warning" style={{ padding: '0.75rem 1.5rem', fontWeight: 700 }}>
-            Jelajahi Event
+        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <Link to="/events" className="btn btn-accent btn-md">
+            <Sparkles size={16} /> Jelajahi Konser
           </Link>
-          <Link to="/tickets" className="btn btn-secondary" style={{ padding: '0.75rem 1.25rem' }}>
-            Semua Tiket
+          <Link to="/tickets" className="btn btn-white btn-md">
+            <Ticket size={16} /> Tiket Saya ({validTickets.length})
           </Link>
         </div>
       </div>
 
-      {/* Grid Overview: Upcoming Event + Quick Stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
-        
-        {/* 2. Upcoming Event Card (Featured) */}
-        <div className="glass-card" style={{
-          padding: '1.75rem',
-          borderRadius: 20,
-          background: 'rgba(15, 23, 42, 0.75)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
-          position: 'relative',
-          overflow: 'hidden',
-        }}>
-          <div style={{
-            position: 'absolute',
-            top: 0,
-            right: 0,
-            width: 140,
-            height: 140,
-            background: 'radial-gradient(circle, rgba(253, 184, 39, 0.15) 0%, transparent 70%)',
-            pointerEvents: 'none',
-          }}></div>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <span style={{ fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: 1, color: '#FDB827', fontWeight: 700 }}>
-              ★ Upcoming Event
-            </span>
-            <span className="badge" style={{ background: 'rgba(16, 185, 129, 0.15)', color: '#10b981' }}>
-              Confirmed
-            </span>
-          </div>
-
-          <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: '0 0 10px 0' }}>
-            Ammarul vs Jeka
-          </h2>
-
-          <div style={{ display: 'grid', gap: 8, color: '#cbd5e1', fontSize: '0.92rem', marginBottom: 18 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Calendar size={16} color="#FDB827" />
-              <span>29 August 2026 • 19:00 WIB</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <MapPin size={16} color="#FDB827" />
-              <span>Tennis Indoor Senayan, Jakarta</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Ticket size={16} color="#FDB827" />
-              <strong>VIP • Seat A12</strong>
-            </div>
-          </div>
-
-          <Link
-            to="/tickets/TIX-1001"
-            className="btn btn-warning"
-            style={{ width: '100%', textAlign: 'center', fontWeight: 700, padding: '0.75rem' }}
-          >
-            Lihat Tiket
-          </Link>
-        </div>
-
-        {/* 3. My Tickets Summary */}
-        <div className="glass-card" style={{
-          padding: '1.75rem',
-          borderRadius: 20,
-          background: 'rgba(15, 23, 42, 0.75)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+      {/* 2. Dashboard Navigation Tabs Bar */}
+      <div
+        className="artatix-card"
+        style={{
           display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-        }}>
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <span style={{ fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: 1, color: '#94a3b8', fontWeight: 700 }}>
-                My Tickets
-              </span>
-              <Ticket size={20} color="#3b82f6" />
-            </div>
-
-            <div style={{ fontSize: '2.5rem', fontWeight: 800, color: '#fff', marginBottom: 4 }}>
-              3 <span style={{ fontSize: '1.1rem', fontWeight: 600, color: '#94a3b8' }}>Active Tickets</span>
-            </div>
-
-            <p style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: 16 }}>
-              Semua e-tiket resmi Anda siap discan di pintu masuk konser.
-            </p>
-          </div>
-
-          <Link
-            to="/tickets"
-            className="btn btn-secondary"
-            style={{ width: '100%', textAlign: 'center', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6 }}
-          >
-            Lihat Semua <ArrowRight size={16} />
-          </Link>
-        </div>
-
-        {/* 4. Recent Orders Summary */}
-        <div className="glass-card" style={{
-          padding: '1.75rem',
-          borderRadius: 20,
-          background: 'rgba(15, 23, 42, 0.75)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-        }}>
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <span style={{ fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: 1, color: '#94a3b8', fontWeight: 700 }}>
-                Recent Orders
-              </span>
-              <ShoppingBag size={20} color="#10b981" />
-            </div>
-
-            <div style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255,255,255,0.06)', marginBottom: 12 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                <span style={{ fontWeight: 700, fontSize: '1rem', color: '#fff' }}>ORD-2026-001</span>
-                <span className="badge" style={{ background: 'rgba(16, 185, 129, 0.15)', color: '#10b981' }}>PAID</span>
-              </div>
-              <div style={{ fontSize: '0.85rem', color: '#94a3b8' }}>Ammarul vs Jeka • 1x VIP</div>
-            </div>
-
-            <div style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                <span style={{ fontWeight: 700, fontSize: '1rem', color: '#fff' }}>ORD-2025-007</span>
-                <span className="badge" style={{ background: 'rgba(16, 185, 129, 0.15)', color: '#10b981' }}>PAID</span>
-              </div>
-              <div style={{ fontSize: '0.85rem', color: '#94a3b8' }}>Lara Fest 2026 • 2x Festival</div>
-            </div>
-          </div>
-
-          <Link
-            to="/orders"
-            className="btn btn-secondary"
-            style={{ width: '100%', textAlign: 'center', marginTop: 16, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6 }}
-          >
-            Riwayat Pesanan <ArrowRight size={16} />
-          </Link>
-        </div>
+          gap: '0.5rem',
+          padding: '0.5rem',
+          marginBottom: '2rem',
+          overflowX: 'auto',
+          background: 'var(--bg-card)',
+        }}
+      >
+        <button
+          className={`tab-btn ${activeTab === 'overview' ? 'active' : ''}`}
+          onClick={() => setActiveTab('overview')}
+        >
+          Ringkasan Akun
+        </button>
+        <button
+          className={`tab-btn ${activeTab === 'tickets' ? 'active' : ''}`}
+          onClick={() => setActiveTab('tickets')}
+        >
+          Tiket Aktif ({validTickets.length})
+        </button>
+        <button
+          className={`tab-btn ${activeTab === 'orders' ? 'active' : ''}`}
+          onClick={() => setActiveTab('orders')}
+        >
+          Riwayat Transaksi ({orders.length})
+        </button>
+        <button
+          className={`tab-btn ${activeTab === 'profile' ? 'active' : ''}`}
+          onClick={() => setActiveTab('profile')}
+        >
+          Edit Profil & Pengaturan
+        </button>
       </div>
 
-      {/* 5. Recommended Events */}
-      <div style={{ marginTop: '2.5rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-          <div>
-            <h2 style={{ fontSize: '1.5rem', fontWeight: 800, margin: 0 }}>
-              Recommended Events
-            </h2>
-            <p style={{ color: '#94a3b8', fontSize: '0.9rem', margin: '4px 0 0 0' }}>
-              Konser dan festival terpopuler yang mungkin Anda sukai
-            </p>
-          </div>
-          <Link to="/events" className="btn btn-secondary" style={{ fontSize: '0.85rem' }}>
-            Lihat Katalog Lengkap
-          </Link>
-        </div>
+      {/* TAB 1: OVERVIEW */}
+      {activeTab === 'overview' && (
+        <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+          {/* Key Metrics Cards */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem' }}>
+            <div className="artatix-card" style={{ padding: '1.5rem', borderLeft: '4px solid var(--blue-700)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)' }}>TIKET AKTIF</span>
+                <Ticket size={20} color="var(--blue-700)" />
+              </div>
+              <div style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--text-main)' }}>{validTickets.length}</div>
+              <span style={{ fontSize: '0.8rem', color: 'var(--success)', fontWeight: 600 }}>Siap dipakai di konser</span>
+            </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.25rem' }}>
-          {recommendedEvents.map((evt) => (
-            <div key={evt.id} className="glass-card" style={{
-              borderRadius: 18,
-              overflow: 'hidden',
-              background: 'rgba(15, 23, 42, 0.75)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-              display: 'flex',
-              flexDirection: 'column',
-              transition: 'transform 0.2s ease',
-            }}>
-              <div style={{ position: 'relative', height: 180, width: '100%' }}>
-                <img
-                  src={evt.image}
-                  alt={evt.title}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
-                <span className="badge" style={{
-                  position: 'absolute',
-                  top: 12,
-                  left: 12,
-                  background: 'rgba(0, 0, 0, 0.65)',
-                  backdropFilter: 'blur(8px)',
-                  color: '#FDB827',
-                  border: '1px solid rgba(253, 184, 39, 0.3)',
-                  fontWeight: 700,
-                }}>
-                  {evt.badge}
+            <div className="artatix-card" style={{ padding: '1.5rem', borderLeft: '4px solid var(--yellow-400)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)' }}>TOTAL TRANSAKSI</span>
+                <CreditCard size={20} color="var(--yellow-600)" />
+              </div>
+              <div style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--text-main)' }}>{orders.length}</div>
+              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Pesanan terverifikasi</span>
+            </div>
+
+            <div className="artatix-card" style={{ padding: '1.5rem', borderLeft: '4px solid #10b981' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)' }}>TOTAL PEMBELIAN</span>
+                <CheckCircle2 size={20} color="#10b981" />
+              </div>
+              <div style={{ fontSize: '1.6rem', fontWeight: 900, color: 'var(--blue-700)' }}>{formatIDR(totalSpend)}</div>
+              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Midtrans secure pay</span>
+            </div>
+          </div>
+
+          {/* Next Upcoming Concert Spotlight */}
+          {nextUpcomingTicket ? (
+            <div
+              className="artatix-card"
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '260px 1fr',
+                gap: '1.75rem',
+                overflow: 'hidden',
+                border: '1.5px solid var(--blue-200)',
+                background: 'linear-gradient(135deg, #ffffff 0%, var(--blue-50) 100%)',
+              }}
+            >
+              <img
+                src={nextUpcomingTicket.posterImage}
+                alt={nextUpcomingTicket.eventTitle}
+                style={{ width: '100%', height: '100%', minHeight: 220, objectFit: 'cover' }}
+              />
+              <div style={{ padding: '1.75rem 1.75rem 1.75rem 0', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                <span className="badge badge-yellow" style={{ width: 'fit-content', marginBottom: 8 }}>
+                  ★ KONSER ANDA SELANJUTNYA
+                </span>
+                <h3 style={{ fontSize: '1.5rem', fontWeight: 800, margin: '0 0 8px 0', color: 'var(--text-main)' }}>
+                  {nextUpcomingTicket.eventTitle}
+                </h3>
+                <div style={{ display: 'flex', gap: '1.25rem', color: 'var(--text-body)', fontSize: '0.9rem', marginBottom: 14, flexWrap: 'wrap' }}>
+                  <span><Calendar size={15} style={{ verticalAlign: 'text-bottom' }} /> {nextUpcomingTicket.eventDate}</span>
+                  <span><Clock size={15} style={{ verticalAlign: 'text-bottom' }} /> {nextUpcomingTicket.eventTime}</span>
+                  <span><MapPin size={15} style={{ verticalAlign: 'text-bottom' }} /> {nextUpcomingTicket.venueName}</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <span className="badge badge-blue">{nextUpcomingTicket.categoryName} &bull; {nextUpcomingTicket.seatOrZone}</span>
+                  <Link to={`/tickets/${nextUpcomingTicket.id}`} className="btn btn-primary btn-sm">
+                    <QrCode size={16} /> Buka E-Ticket Masuk
+                  </Link>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="artatix-card" style={{ padding: '2rem', textAlign: 'center' }}>
+              <h3>Belum Ada Jadwal Konser Aktif</h3>
+              <p style={{ color: 'var(--text-muted)' }}>Ayo pilih konser musik favoritmu sekarang!</p>
+              <Link to="/events" className="btn btn-primary btn-sm">Jelajahi Event</Link>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 2: ACTIVE TICKETS */}
+      {activeTab === 'tickets' && (
+        <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          {validTickets.length === 0 ? (
+            <div className="artatix-card" style={{ padding: '3rem', textAlign: 'center' }}>
+              <Ticket size={48} color="var(--blue-400)" style={{ margin: '0 auto 1rem' }} />
+              <h3>Belum Ada Tiket Aktif</h3>
+              <p style={{ color: 'var(--text-muted)' }}>Tiket yang Anda beli akan muncul di sini setelah pembayaran berhasil.</p>
+              <Link to="/events" className="btn btn-primary">Beli Tiket Konser</Link>
+            </div>
+          ) : (
+            validTickets.map((t) => (
+              <div
+                key={t.id}
+                className="artatix-card"
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  padding: '1.5rem',
+                  flexWrap: 'wrap',
+                  gap: '1rem',
+                  borderLeft: '4px solid var(--blue-700)',
+                }}
+              >
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                    <span className="badge badge-green">AKTIF</span>
+                    <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: '0.8rem', color: 'var(--blue-700)' }}>
+                      {t.ticketCode}
+                    </span>
+                  </div>
+                  <h4 style={{ fontSize: '1.2rem', fontWeight: 800, margin: '0 0 4px 0' }}>{t.eventTitle}</h4>
+                  <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.85rem' }}>
+                    {t.categoryName} &bull; {t.seatOrZone} &bull; {t.eventDate}
+                  </p>
+                </div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <Link to={`/tickets/${t.id}`} className="btn btn-primary btn-sm">
+                    <QrCode size={15} /> Tampilkan Pass E-Ticket
+                  </Link>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* TAB 3: ORDER HISTORY */}
+      {activeTab === 'orders' && (
+        <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          {orders.map((o) => (
+            <div
+              key={o.id}
+              className="artatix-card"
+              style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: 12 }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                <div>
+                  <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 800, color: 'var(--blue-700)' }}>{o.orderCode}</span>
+                  <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginLeft: 8 }}>
+                    {new Date(o.createdAt).toLocaleDateString('id-ID', { dateStyle: 'long' })}
+                  </span>
+                </div>
+                <span className={`badge ${o.paymentStatus === 'VERIFIED' ? 'badge-green' : 'badge-yellow'}`}>
+                  {o.paymentStatus === 'VERIFIED' ? '✓ Lunas' : 'Menunggu Pembayaran'}
                 </span>
               </div>
 
-              <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, borderTop: '1px solid var(--border-light)', paddingTop: 12 }}>
                 <div>
-                  <h3 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: 8 }}>
-                    {evt.title}
-                  </h3>
-                  <div style={{ color: '#94a3b8', fontSize: '0.85rem', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <Calendar size={14} /> {evt.date}
-                  </div>
-                  <div style={{ color: '#94a3b8', fontSize: '0.85rem', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <MapPin size={14} /> {evt.location}
-                  </div>
+                  <h4 style={{ margin: '0 0 4px 0', fontSize: '1.05rem', fontWeight: 800 }}>{o.eventTitle}</h4>
+                  <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                    Metode: {o.paymentMethod} &bull; {o.items.map(it => `${it.categoryName} (${it.quantity})`).join(', ')}
+                  </p>
                 </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 12, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                  <div>
-                    <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Mulai dari</span>
-                    <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#FDB827' }}>{evt.price}</div>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 900, color: 'var(--blue-700)' }}>
+                    {formatIDR(o.totalAmount)}
                   </div>
-                  <Link to={`/events/${evt.id}`} className="btn btn-warning" style={{ padding: '0.5rem 1rem', fontSize: '0.85rem', fontWeight: 700 }}>
-                    Pilih Tiket
+                  <Link to={`/payment/${o.orderCode}`} className="btn btn-secondary btn-sm" style={{ marginTop: 4 }}>
+                    Detail Invoice
                   </Link>
                 </div>
               </div>
             </div>
           ))}
         </div>
-      </div>
+      )}
+
+      {/* TAB 4: EDIT PROFILE */}
+      {activeTab === 'profile' && (
+        <div className="artatix-card animate-fade-in" style={{ padding: '2rem', maxWidth: 650 }}>
+          <h3 style={{ fontSize: '1.35rem', fontWeight: 800, marginBottom: 8 }}>Informasi Akun Profil</h3>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: 24 }}>
+            Perbarui data diri Anda untuk kemudahan verifikasi e-ticket di pintu masuk konser.
+          </p>
+
+          {profileSaved && (
+            <div style={{ background: 'var(--success-bg)', color: 'var(--success)', padding: '0.75rem 1rem', borderRadius: 10, marginBottom: 18, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <CheckCircle2 size={16} /> Profil berhasil diperbarui!
+            </div>
+          )}
+
+          <form onSubmit={handleSaveProfile} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div>
+              <label className="form-label">Nama Lengkap</label>
+              <input
+                type="text"
+                className="form-control"
+                value={profileName}
+                onChange={(e) => setProfileName(e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label className="form-label">Alamat Email (Login)</label>
+              <input
+                type="email"
+                disabled
+                className="form-control"
+                value={user?.email || 'user@tixy.com'}
+                style={{ opacity: 0.7, cursor: 'not-allowed' }}
+              />
+            </div>
+
+            <div>
+              <label className="form-label">Nomor WhatsApp / HP</label>
+              <input
+                type="tel"
+                className="form-control"
+                value={profilePhone}
+                onChange={(e) => setProfilePhone(e.target.value)}
+              />
+            </div>
+
+            <button type="submit" className="btn btn-primary" style={{ width: 'fit-content', marginTop: 8 }}>
+              Simpan Perubahan
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
+
+export default UserDashboard;

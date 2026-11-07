@@ -1,50 +1,76 @@
 import { useParams, Link } from 'react-router-dom';
-
-const SAMPLE_ORDER = {
-  id: 'ORD-2026001',
-  date: '2026-08-31',
-  event: 'AMMARUL VS JEKA',
-  ticket: 'VIP',
-  quantity: 1,
-  total: 3200000,
-  paymentMethod: 'QRIS',
-  paymentStatus: 'PAID',
-  ticketStatus: 'VALID',
-};
-
-const formatMoney = (value: number) =>
-  new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
+import { ArrowLeft, Ticket } from 'lucide-react';
+import { TicketStore } from '../../services/ticketStore';
+import { formatIDR } from '../../services/eventData';
 
 export function OrderDetailPage() {
-  const { orderId } = useParams();
-  const order = { ...SAMPLE_ORDER, id: orderId || SAMPLE_ORDER.id };
+  const { orderId } = useParams<{ orderId: string }>();
+  const order = TicketStore.getOrder(orderId || 'ORD-2026-1001') || TicketStore.getOrders()[0];
 
   return (
-    <div style={{ maxWidth: 960, margin: '0 auto', padding: '2rem 1.25rem' }}>
-      <div className="glass-card" style={{ padding: 20 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+    <div style={{ maxWidth: 960, margin: '0 auto', padding: '2.5rem 1.25rem 5rem' }}>
+      <Link to="/orders" className="btn btn-secondary btn-sm" style={{ marginBottom: '1.5rem' }}>
+        <ArrowLeft size={16} /> Kembali ke Riwayat Pesanan
+      </Link>
+
+      <div className="artatix-card" style={{ padding: '2.25rem', background: 'var(--bg-card)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: '1.5rem' }}>
           <div>
-            <div style={{ color: '#94a3b8' }}>Order ID</div>
-            <h2 style={{ marginTop: 4 }}>{order.id}</h2>
+            <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--text-muted)', letterSpacing: '0.05em' }}>KODE TRANSAKSI RESMI</span>
+            <h1 style={{ fontSize: '1.85rem', fontWeight: 900, color: 'var(--blue-700)', margin: '4px 0 0 0' }}>{order.orderCode}</h1>
           </div>
-          <span className="badge" style={{ background: 'rgba(16,185,129,0.15)', color: '#10b981' }}>{order.paymentStatus}</span>
+          <span className={`badge ${order.paymentStatus === 'VERIFIED' ? 'badge-green' : 'badge-yellow'}`}>
+            {order.paymentStatus === 'VERIFIED' ? '✓ Lunas & Terverifikasi' : 'Menunggu Pembayaran'}
+          </span>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginTop: 20 }}>
-          <div className="glass-card" style={{ padding: 18 }}><div style={{ color: '#94a3b8' }}>Tanggal transaksi</div><div style={{ marginTop: 8, fontWeight: 600 }}>{order.date}</div></div>
-          <div className="glass-card" style={{ padding: 18 }}><div style={{ color: '#94a3b8' }}>Event</div><div style={{ marginTop: 8, fontWeight: 600 }}>{order.event}</div></div>
-          <div className="glass-card" style={{ padding: 18 }}><div style={{ color: '#94a3b8' }}>Ticket</div><div style={{ marginTop: 8, fontWeight: 600 }}>{order.ticket}</div></div>
-          <div className="glass-card" style={{ padding: 18 }}><div style={{ color: '#94a3b8' }}>Quantity</div><div style={{ marginTop: 8, fontWeight: 600 }}>{order.quantity}</div></div>
-          <div className="glass-card" style={{ padding: 18 }}><div style={{ color: '#94a3b8' }}>Total</div><div style={{ marginTop: 8, fontWeight: 600 }}>{formatMoney(order.total)}</div></div>
-          <div className="glass-card" style={{ padding: 18 }}><div style={{ color: '#94a3b8' }}>Payment Method</div><div style={{ marginTop: 8, fontWeight: 600 }}>{order.paymentMethod}</div></div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
+          <div style={{ padding: '1.1rem', borderRadius: 14, background: 'var(--bg-card-muted)', border: '1px solid var(--border-light)' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Konser</span>
+            <strong style={{ display: 'block', marginTop: 4, color: 'var(--text-main)', fontSize: '1rem' }}>{order.eventTitle}</strong>
+          </div>
+
+          <div style={{ padding: '1.1rem', borderRadius: 14, background: 'var(--bg-card-muted)', border: '1px solid var(--border-light)' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Tanggal & Waktu</span>
+            <strong style={{ display: 'block', marginTop: 4, color: 'var(--text-main)', fontSize: '1rem' }}>{order.eventDate} &bull; {order.eventTime}</strong>
+          </div>
+
+          <div style={{ padding: '1.1rem', borderRadius: 14, background: 'var(--bg-card-muted)', border: '1px solid var(--border-light)' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Lokasi Venue</span>
+            <strong style={{ display: 'block', marginTop: 4, color: 'var(--text-main)', fontSize: '1rem' }}>{order.venueName}</strong>
+          </div>
+
+          <div style={{ padding: '1.1rem', borderRadius: 14, background: 'var(--bg-card-muted)', border: '1px solid var(--border-light)' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Metode Pembayaran</span>
+            <strong style={{ display: 'block', marginTop: 4, color: 'var(--blue-700)', fontSize: '1rem' }}>{order.paymentMethod}</strong>
+          </div>
         </div>
 
-        <div style={{ marginTop: 20, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-          <Link className="btn btn-primary" to="/tickets/TIX-1001">Download Ticket</Link>
-          <Link className="btn btn-secondary" to="/tickets/TIX-1001">Lihat QR</Link>
-          <button className="btn btn-secondary">Request Refund</button>
+        <h3 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '1rem' }}>Rincian Tiket</h3>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: '1.5rem' }}>
+          {order.items.map((item, idx) => (
+            <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.75rem 0', borderBottom: '1px solid var(--border-light)' }}>
+              <span>{item.categoryName} ({item.quantity}x)</span>
+              <strong>{formatIDR(item.subtotal)}</strong>
+            </div>
+          ))}
+          <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 8, fontSize: '1.2rem', fontWeight: 900 }}>
+            <span>Total Pembayaran</span>
+            <span style={{ color: 'var(--blue-700)' }}>{formatIDR(order.totalAmount)}</span>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+          <Link to="/tickets" className="btn btn-primary">
+            <Ticket size={16} /> Buka E-Ticket
+          </Link>
+          <Link to={`/payment/${order.orderCode}`} className="btn btn-secondary">
+            Detail Pembayaran Midtrans
+          </Link>
         </div>
       </div>
     </div>
   );
 }
+
+export default OrderDetailPage;

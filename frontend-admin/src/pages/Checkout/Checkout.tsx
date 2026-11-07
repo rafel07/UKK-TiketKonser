@@ -1,99 +1,543 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-
-const formatMoney = (value: number) =>
-  new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
-
-const MOCK_ORDER = {
-  event: 'AMMARUL VS JEKA - COMBAT SHOWBIZ 2026',
-  venue: 'Tennis Indoor Senayan, Jakarta',
-  date: '29 Agustus 2026',
-  tickets: [
-    { name: 'VIP', price: 2500000, quantity: 1 },
-    { name: 'Festival', price: 350000, quantity: 2 },
-  ],
-};
+import { useNavigate, Link } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Calendar,
+  MapPin,
+  ShieldCheck,
+  CheckCircle2,
+  Tag,
+  AlertCircle,
+  Lock,
+  ArrowRight
+} from 'lucide-react';
+import './Checkout.css';
+import { useAuth } from '../../context/AuthContext';
+import { INITIAL_EVENTS, formatIDR } from '../../services/eventData';
+import { TicketStore } from '../../services/ticketStore';
+import type { BuyerInfo } from '../../services/ticketStore';
 
 export function Checkout() {
   const navigate = useNavigate();
-  const [voucherCode, setVoucherCode] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('QRIS');
+  const { user } = useAuth();
 
-  const subtotal = MOCK_ORDER.tickets.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const serviceFee = 120000;
-  const discount = voucherCode ? 100000 : 0;
-  const total = subtotal + serviceFee - discount;
+  // Load current booking payload from localStorage or fallback to default
+  const [bookingData] = useState<any>(() => {
+    try {
+      const stored = localStorage.getItem('artatix_current_booking');
+      if (stored) return JSON.parse(stored);
+    } catch (e) {}
+    // Fallback if accessed directly
+    const defaultEvent = INITIAL_EVENTS[0];
+    const cat = defaultEvent.ticketCategories[1];
+    return {
+      eventId: defaultEvent.id,
+      eventTitle: defaultEvent.title,
+      eventDate: defaultEvent.dateFormatted,
+      eventTime: defaultEvent.time,
+      venueName: defaultEvent.venueName,
+      posterImage: defaultEvent.posterImage,
+      items: [{ categoryId: cat.id, categoryName: cat.name, price: cat.price, quantity: 1, subtotal: cat.price }],
+      subtotal: cat.price,
+      serviceFee: Math.round(cat.price * 0.05),
+      grandTotal: cat.price + Math.round(cat.price * 0.05),
+    };
+  });
 
-  const handlePlaceOrder = () => {
-    navigate('/payment/ORD-2026001');
+  // Buyer Form State
+  const [fullName, setFullName] = useState(user?.name || 'Nadindra Putra');
+  const [email, setEmail] = useState(user?.email || 'user@tixy.com');
+  const [phone, setPhone] = useState(user?.phone || '081234567890');
+  const [identityNumber, setIdentityNumber] = useState('3171012908950001');
+
+  // Attendee details
+  const [useBuyerAsAttendee, setUseBuyerAsAttendee] = useState(true);
+  const [attendeeName, setAttendeeName] = useState(user?.name || 'Nadindra Putra');
+  const [attendeeId, setAttendeeId] = useState('3171012908950001');
+
+  // Voucher
+  const [voucherInput, setVoucherInput] = useState('ARTATIXFIRST');
+  const [appliedVoucher, setAppliedVoucher] = useState('ARTATIXFIRST');
+  const [discountAmount, setDiscountAmount] = useState(100000);
+  const [voucherError, setVoucherError] = useState<string | null>(null);
+  const [voucherSuccess, setVoucherSuccess] = useState<string | null>('Diskon Rp 100.000 berhasil diterapkan!');
+
+  // Payment Method
+  const [paymentMethod, setPaymentMethod] = useState<'QRIS' | 'BCA_VA' | 'MANDIRI_VA' | 'BNI_VA' | 'BRI_VA' | 'CREDIT_CARD' | 'GOPAY'>('QRIS');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [agreeTerms, setAgreeTerms] = useState(true);
+
+  // Calculations
+  const subtotal = bookingData.subtotal;
+  const serviceFee = bookingData.serviceFee;
+  const finalTotal = Math.max(0, subtotal + serviceFee - discountAmount);
+
+  const handleApplyVoucher = (e: React.FormEvent) => {
+    e.preventDefault();
+    setVoucherError(null);
+    setVoucherSuccess(null);
+
+    const code = voucherInput.trim().toUpperCase();
+    if (code === 'ARTATIXFIRST') {
+      setAppliedVoucher('ARTATIXFIRST');
+      setDiscountAmount(100000);
+      setVoucherSuccess('Voucher ARTATIXFIRST aktif! Potongan Rp 100.000.');
+    } else if (code === 'KONSERHEMAT') {
+      setAppliedVoucher('KONSERHEMAT');
+      setDiscountAmount(50000);
+      setVoucherSuccess('Voucher KONSERHEMAT aktif! Potongan Rp 50.000.');
+    } else {
+      setVoucherError('Kode voucher tidak valid atau telah kadaluarsa.');
+      setDiscountAmount(0);
+      setAppliedVoucher('');
+    }
+  };
+
+  const handlePaymentSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fullName || !email || !phone || !identityNumber) {
+      alert('Harap lengkapi semua data pemesan.');
+      return;
+    }
+    if (!agreeTerms) {
+      alert('Harap setujui Syarat dan Ketentuan Pembelian Tiket.');
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      // Find event object
+      const targetEvent = INITIAL_EVENTS.find(e => e.id === bookingData.eventId) || INITIAL_EVENTS[0];
+
+      // Formulate buyer info
+      const buyer: BuyerInfo = {
+        fullName: fullName.trim(),
+        email: email.trim(),
+        phoneNumber: phone.trim(),
+        identityNumber: identityNumber.trim(),
+      };
+
+      // Create new order in TicketStore
+      const newOrder = TicketStore.createOrder({
+        event: targetEvent,
+        buyer,
+        items: bookingData.items,
+        voucherCode: appliedVoucher || undefined,
+        discount: discountAmount,
+        paymentMethod: getPaymentMethodLabel(paymentMethod),
+      });
+
+      // Try calling backend Midtrans endpoint if server is reachable
+      try {
+        await fetch('http://localhost:3000/api/payments/create', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('tixy_token') || ''}`,
+          },
+          body: JSON.stringify({
+            orderId: Date.now(),
+            orderCode: newOrder.orderCode,
+            totalAmount: finalTotal,
+            itemDetails: newOrder.items.map(i => ({
+              id: `ITEM-${i.categoryId}`,
+              price: i.price,
+              quantity: i.quantity,
+              name: i.categoryName,
+            })),
+          }),
+        });
+      } catch (backendErr) {
+        // Safe fallback - TicketStore handles payment verification
+      }
+
+      // Navigate to payment page
+      navigate(`/payment/${newOrder.orderCode}`);
+    } catch (err: any) {
+      alert('Terjadi kesalahan saat memproses pesanan: ' + (err.message || 'Coba lagi'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const getPaymentMethodLabel = (method: string): string => {
+    switch (method) {
+      case 'QRIS': return 'QRIS (GoPay, OVO, Dana, ShopeePay)';
+      case 'BCA_VA': return 'BCA Virtual Account';
+      case 'MANDIRI_VA': return 'Mandiri Virtual Account';
+      case 'BNI_VA': return 'BNI Virtual Account';
+      case 'BRI_VA': return 'BRI Virtual Account';
+      case 'CREDIT_CARD': return 'Kartu Kredit / Debit (Visa/Mastercard)';
+      case 'GOPAY': return 'GoPay';
+      default: return 'Midtrans Snap';
+    }
   };
 
   return (
-    <div style={{ maxWidth: 1200, margin: '0 auto', padding: '2rem 1.25rem' }}>
-      <h2 style={{ marginBottom: 24 }}>Checkout</h2>
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '1.5rem' }}>
-        <div className="glass-card">
-          <h3>Data Pemesan</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 16 }}>
-            <div><label className="form-label">Nama Lengkap</label><input className="form-control" defaultValue="Rafi Nurdin" /></div>
-            <div><label className="form-label">Email</label><input className="form-control" defaultValue="rafi@email.com" /></div>
-            <div><label className="form-label">Nomor HP</label><input className="form-control" defaultValue="081234567890" /></div>
-          </div>
-
-          <h3 style={{ marginTop: 28 }}>Data Pemegang Tiket</h3>
-          <div style={{ display: 'grid', gap: 12, marginTop: 16 }}>
-            <input className="form-control" defaultValue="Rafi Nurdin" />
-            <input className="form-control" defaultValue="rafi@email.com" />
-            <input className="form-control" defaultValue="081234567890" />
-          </div>
-
-          <h3 style={{ marginTop: 28 }}>Promo</h3>
-          <div style={{ display: 'flex', gap: 12, marginTop: 12 }}>
-            <input className="form-control" placeholder="Masukkan voucher" value={voucherCode} onChange={(e) => setVoucherCode(e.target.value)} />
-            <button className="btn btn-secondary">Gunakan</button>
-          </div>
-
-          <h3 style={{ marginTop: 28 }}>Metode Pembayaran</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 12, marginTop: 12 }}>
-            {['QRIS', 'Virtual Account', 'E-Wallet', 'Debit/Credit Card'].map((method) => (
-              <label key={method} style={{ border: paymentMethod === method ? '1px solid #FDB827' : '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: '0.9rem 1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <input type="radio" name="paymentMethod" checked={paymentMethod === method} onChange={() => setPaymentMethod(method)} />
-                {method}
-              </label>
-            ))}
+    <div className="artatix-checkout-page">
+      <div className="checkout-container">
+        {/* Progress Breadcrumbs */}
+        <div className="checkout-progress-bar artatix-card">
+          <Link to={`/events/${bookingData.eventId}`} className="back-btn">
+            <ArrowLeft size={16} /> Ubah Tiket
+          </Link>
+          <div className="steps-flow">
+            <span className="step done">1. Pilih Tiket</span>
+            <span className="step-arrow">&rarr;</span>
+            <span className="step current">2. Data Pemesan & Pembayaran</span>
+            <span className="step-arrow">&rarr;</span>
+            <span className="step">3. Selesai & E-Ticket</span>
           </div>
         </div>
 
-        <div className="glass-card" style={{ height: 'fit-content' }}>
-          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-            <img src="https://images.unsplash.com/photo-1540039155732-68473688fb00?q=80&w=200&auto=format&fit=crop" alt="event" style={{ width: 72, height: 72, borderRadius: 12, objectFit: 'cover' }} />
-            <div>
-              <h4>{MOCK_ORDER.event}</h4>
-              <div style={{ color: '#cbd5e1', fontSize: 13 }}>{MOCK_ORDER.date}</div>
-              <div style={{ color: '#cbd5e1', fontSize: 13 }}>{MOCK_ORDER.venue}</div>
+        <form onSubmit={handlePaymentSubmit}>
+          <div className="checkout-columns-grid">
+            {/* Left Column: Buyer Info & Payment Options */}
+            <div className="checkout-left-column">
+              {/* Card 1: Data Pemesan */}
+              <div className="artatix-card form-section-card">
+                <div className="section-title-wrap">
+                  <span className="step-badge">1</span>
+                  <div>
+                    <h3 className="section-heading">Data Pemesan (Buyer Information)</h3>
+                    <p className="section-desc">E-Ticket dan bukti konfirmasi resmi akan dikirimkan ke kontak ini.</p>
+                  </div>
+                </div>
+
+                <div className="form-grid-2">
+                  <div className="form-group">
+                    <label className="form-label">Nama Lengkap (Sesuai KTP) *</label>
+                    <input
+                      type="text"
+                      required
+                      className="form-control"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder="Contoh: Nadindra Putra"
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">Alamat Email *</label>
+                    <input
+                      type="email"
+                      required
+                      className="form-control"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="nama@email.com"
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">Nomor WhatsApp / HP *</label>
+                    <input
+                      type="tel"
+                      required
+                      className="form-control"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="081234567890"
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">Nomor KTP / Paspor (NIK) *</label>
+                    <input
+                      type="text"
+                      required
+                      className="form-control"
+                      value={identityNumber}
+                      onChange={(e) => setIdentityNumber(e.target.value)}
+                      placeholder="3171012908950001"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Card 2: Data Pengunjung / Pemegang Tiket */}
+              <div className="artatix-card form-section-card">
+                <div className="section-title-wrap">
+                  <span className="step-badge">2</span>
+                  <div>
+                    <h3 className="section-heading">Data Pemegang Tiket (Attendee)</h3>
+                    <p className="section-desc">Identitas yang akan dicetak di barcode E-Ticket saat verifikasi gate.</p>
+                  </div>
+                </div>
+
+                <label className="checkbox-toggle-label">
+                  <input
+                    type="checkbox"
+                    checked={useBuyerAsAttendee}
+                    onChange={(e) => setUseBuyerAsAttendee(e.target.checked)}
+                  />
+                  <span>Sama dengan data pemesan di atas</span>
+                </label>
+
+                {!useBuyerAsAttendee && (
+                  <div className="form-grid-2 mt-4">
+                    <div className="form-group">
+                      <label className="form-label">Nama Pengunjung *</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        value={attendeeName}
+                        onChange={(e) => setAttendeeName(e.target.value)}
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">Nomor Identitas KTP Pengunjung *</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        value={attendeeId}
+                        onChange={(e) => setAttendeeId(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Card 3: Metode Pembayaran (Midtrans Snap) */}
+              <div className="artatix-card form-section-card">
+                <div className="section-title-wrap">
+                  <span className="step-badge">3</span>
+                  <div>
+                    <h3 className="section-heading">Metode Pembayaran (Midtrans Gateway)</h3>
+                    <p className="section-desc">Pilih metode pembayaran aman dan terverifikasi secara instan.</p>
+                  </div>
+                </div>
+
+                <div className="payment-options-grid">
+                  {/* QRIS */}
+                  <label className={`payment-method-item ${paymentMethod === 'QRIS' ? 'selected' : ''}`}>
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="QRIS"
+                      checked={paymentMethod === 'QRIS'}
+                      onChange={() => setPaymentMethod('QRIS')}
+                    />
+                    <div className="method-info">
+                      <div className="method-top">
+                        <span className="method-title">QRIS (Semua E-Wallet & M-Banking)</span>
+                        <span className="badge badge-yellow">Instan</span>
+                      </div>
+                      <p className="method-desc">GoPay, ShopeePay, OVO, Dana, BCA Mobile, Livin', BRImo.</p>
+                    </div>
+                  </label>
+
+                  {/* BCA VA */}
+                  <label className={`payment-method-item ${paymentMethod === 'BCA_VA' ? 'selected' : ''}`}>
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="BCA_VA"
+                      checked={paymentMethod === 'BCA_VA'}
+                      onChange={() => setPaymentMethod('BCA_VA')}
+                    />
+                    <div className="method-info">
+                      <div className="method-top">
+                        <span className="method-title">BCA Virtual Account</span>
+                        <span className="badge badge-blue">Otomatis</span>
+                      </div>
+                      <p className="method-desc">Verifikasi otomatis tanpa perlu upload bukti transfer.</p>
+                    </div>
+                  </label>
+
+                  {/* Mandiri VA */}
+                  <label className={`payment-method-item ${paymentMethod === 'MANDIRI_VA' ? 'selected' : ''}`}>
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="MANDIRI_VA"
+                      checked={paymentMethod === 'MANDIRI_VA'}
+                      onChange={() => setPaymentMethod('MANDIRI_VA')}
+                    />
+                    <div className="method-info">
+                      <div className="method-top">
+                        <span className="method-title">Mandiri Virtual Account (Livin')</span>
+                      </div>
+                      <p className="method-desc">Pembayaran praktis dari ATM atau aplikasi Livin' by Mandiri.</p>
+                    </div>
+                  </label>
+
+                  {/* BNI VA */}
+                  <label className={`payment-method-item ${paymentMethod === 'BNI_VA' ? 'selected' : ''}`}>
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="BNI_VA"
+                      checked={paymentMethod === 'BNI_VA'}
+                      onChange={() => setPaymentMethod('BNI_VA')}
+                    />
+                    <div className="method-info">
+                      <div className="method-top">
+                        <span className="method-title">BNI Virtual Account</span>
+                      </div>
+                      <p className="method-desc">Dapat dibayar dari semua jaringan ATM dan BNI Mobile.</p>
+                    </div>
+                  </label>
+
+                  {/* BRI VA */}
+                  <label className={`payment-method-item ${paymentMethod === 'BRI_VA' ? 'selected' : ''}`}>
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="BRI_VA"
+                      checked={paymentMethod === 'BRI_VA'}
+                      onChange={() => setPaymentMethod('BRI_VA')}
+                    />
+                    <div className="method-info">
+                      <div className="method-top">
+                        <span className="method-title">BRI Virtual Account (BRIVA)</span>
+                      </div>
+                      <p className="method-desc">Tersedia di BRImo dan ATM BRI di seluruh Indonesia.</p>
+                    </div>
+                  </label>
+
+                  {/* Kartu Kredit */}
+                  <label className={`payment-method-item ${paymentMethod === 'CREDIT_CARD' ? 'selected' : ''}`}>
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="CREDIT_CARD"
+                      checked={paymentMethod === 'CREDIT_CARD'}
+                      onChange={() => setPaymentMethod('CREDIT_CARD')}
+                    />
+                    <div className="method-info">
+                      <div className="method-top">
+                        <span className="method-title">Kartu Kredit / Debit (Visa / Mastercard)</span>
+                      </div>
+                      <p className="method-desc">Dilindungi dengan enkripsi 3D Secure OTP Bank.</p>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              {/* Agreement */}
+              <div className="agreement-box">
+                <label className="checkbox-agree">
+                  <input
+                    type="checkbox"
+                    checked={agreeTerms}
+                    onChange={(e) => setAgreeTerms(e.target.checked)}
+                  />
+                  <span>
+                    Saya menyatakan data yang saya isi telah benar, dan saya menyetujui seluruh{' '}
+                    <a href="/#terms" target="_blank" rel="noreferrer">Syarat & Ketentuan Pembelian Tiket Konser Artatix</a>.
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            {/* Right Column: Sticky Order Summary & Voucher */}
+            <div className="checkout-right-column">
+              <div className="artatix-card summary-card-sticky">
+                {/* Event Mini Card */}
+                <div className="event-compact-card">
+                  <img src={bookingData.posterImage} alt={bookingData.eventTitle} className="mini-poster" />
+                  <div className="mini-info">
+                    <span className="badge badge-yellow">KONSER RESMI</span>
+                    <h4 className="mini-title">{bookingData.eventTitle}</h4>
+                    <p className="mini-meta"><Calendar size={13} /> {bookingData.eventDate}</p>
+                    <p className="mini-meta"><MapPin size={13} /> {bookingData.venueName}</p>
+                  </div>
+                </div>
+
+                <div className="card-divider"></div>
+
+                {/* Selected Tickets Breakdown */}
+                <h4 className="summary-section-title">Tiket yang Dipesan</h4>
+                <div className="selected-tickets-list">
+                  {bookingData.items.map((item: any, idx: number) => (
+                    <div key={idx} className="ticket-item-row">
+                      <div>
+                        <div className="ticket-item-name">{item.categoryName}</div>
+                        <div className="ticket-item-unit">{formatIDR(item.price)} &times; {item.quantity}</div>
+                      </div>
+                      <strong className="ticket-item-subtotal">{formatIDR(item.subtotal)}</strong>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="card-divider"></div>
+
+                {/* Voucher Promo Input */}
+                <h4 className="summary-section-title">Kode Promo / Voucher</h4>
+                <div className="voucher-input-box">
+                  <div className="voucher-input-wrap">
+                    <Tag size={16} className="tag-icon" />
+                    <input
+                      type="text"
+                      placeholder="Masukkan kode promo"
+                      value={voucherInput}
+                      onChange={(e) => setVoucherInput(e.target.value)}
+                    />
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={handleApplyVoucher}>
+                      Terapkan
+                    </button>
+                  </div>
+                  {voucherSuccess && (
+                    <div className="voucher-msg success">
+                      <CheckCircle2 size={14} /> {voucherSuccess}
+                    </div>
+                  )}
+                  {voucherError && (
+                    <div className="voucher-msg error">
+                      <AlertCircle size={14} /> {voucherError}
+                    </div>
+                  )}
+                </div>
+
+                <div className="card-divider"></div>
+
+                {/* Price Breakdown */}
+                <div className="price-breakdown-list">
+                  <div className="breakdown-row">
+                    <span>Subtotal Tiket</span>
+                    <strong>{formatIDR(subtotal)}</strong>
+                  </div>
+                  <div className="breakdown-row">
+                    <span>Biaya Layanan & Pajak (5%)</span>
+                    <span>{formatIDR(serviceFee)}</span>
+                  </div>
+                  {discountAmount > 0 && (
+                    <div className="breakdown-row discount-row">
+                      <span>Diskon Voucher ({appliedVoucher})</span>
+                      <strong className="discount-value">- {formatIDR(discountAmount)}</strong>
+                    </div>
+                  )}
+                  <div className="breakdown-divider"></div>
+                  <div className="breakdown-row total-row">
+                    <span>Total Tagihan</span>
+                    <span className="total-highlight">{formatIDR(finalTotal)}</span>
+                  </div>
+                </div>
+
+                {/* Submit CTA */}
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="btn btn-accent btn-lg submit-payment-btn"
+                >
+                  <Lock size={18} />
+                  <span>{isSubmitting ? 'Memproses Pesanan...' : 'Bayar Sekarang'}</span>
+                  <ArrowRight size={18} />
+                </button>
+
+                <div className="payment-security-footer">
+                  <ShieldCheck size={16} color="#10b981" />
+                  <span>Enkripsi 256-Bit SSL Terverifikasi Midtrans</span>
+                </div>
+              </div>
             </div>
           </div>
-
-          <div style={{ marginTop: 20, display: 'grid', gap: 10 }}>
-            {MOCK_ORDER.tickets.map((ticket) => (
-              <div key={ticket.name} style={{ display: 'flex', justifyContent: 'space-between', color: '#e2e8f0' }}>
-                <span>{ticket.name} x {ticket.quantity}</span>
-                <strong>{formatMoney(ticket.price * ticket.quantity)}</strong>
-              </div>
-            ))}
-          </div>
-
-          <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', marginTop: 18, paddingTop: 18, display: 'grid', gap: 8 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Subtotal</span><span>{formatMoney(subtotal)}</span></div>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Discount</span><span>- {formatMoney(discount)}</span></div>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Service fee</span><span>{formatMoney(serviceFee)}</span></div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 20, fontWeight: 700 }}><span>Total</span><span>{formatMoney(total)}</span></div>
-          </div>
-
-          <button className="btn btn-primary" style={{ width: '100%', marginTop: 20 }} onClick={handlePlaceOrder}>Bayar Sekarang</button>
-        </div>
+        </form>
       </div>
     </div>
   );
 }
+
+export default Checkout;

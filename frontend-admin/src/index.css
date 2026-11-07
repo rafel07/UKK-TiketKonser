@@ -1,326 +1,429 @@
+/* ==========================================================================
+   ARTATIX DESIGN SYSTEM
+   Premium Concert & Festival Experience
+   Primary: Blue (#1D4ED8 / #2563EB)
+   Secondary: Clean White (#FFFFFF / #F8FAFC)
+   Accent: Gold Yellow (#FACC15 / #F59E0B)
+   ========================================================================== */
+
 :root {
-  /* Colors - KiosTix Theme */
-  --bg-primary: #0b0d1e;
-  --bg-secondary: #141738;
-  --bg-tertiary: #1e224e;
-  --bg-glass: rgba(20, 23, 56, 0.6);
-  --bg-glass-hover: rgba(20, 23, 56, 0.8);
-  --bg-glass-light: rgba(255, 255, 255, 0.05);
+  /* Brand Palette - Primary Blue */
+  --blue-50: #eff6ff;
+  --blue-100: #dbeafe;
+  --blue-200: #bfdbfe;
+  --blue-300: #93c5fd;
+  --blue-400: #60a5fa;
+  --blue-500: #3b82f6;
+  --blue-600: #2563eb;
+  --blue-700: #1d4ed8; /* Core Brand Blue */
+  --blue-800: #1e40af;
+  --blue-900: #1e3a8a;
+  --blue-950: #0a192f;
 
-  --bg-light: #f8fafc; /* For customer site */
-  --text-dark: #1e293b; /* For customer site */
+  /* Accent Yellow */
+  --yellow-50: #fefce8;
+  --yellow-100: #fef9c3;
+  --yellow-200: #fef08a;
+  --yellow-300: #fde047;
+  --yellow-400: #facc15; /* Core Brand Yellow */
+  --yellow-500: #eab308;
+  --yellow-600: #ca8a04;
+  --yellow-700: #a16207;
 
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-
-  --logo-text: #f8fafc;
-  --logo-mark-dot: #0b0d1e;
-
-  --accent-primary: #FDB827; /* KiosTix Yellow */
-  --accent-primary-hover: #e5a522;
-  --accent-secondary: #ff9800;
-  --accent-gradient: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
-  
+  /* Functional Status */
   --success: #10b981;
-  --warning: #FDB827;
+  --success-bg: #ecfdf5;
+  --warning: #f59e0b;
+  --warning-bg: #fffbeb;
   --danger: #ef4444;
-  --info: #3b82f6;
+  --danger-bg: #fef2f2;
+  --info: #0284c7;
 
-  /* Borders & Shadows */
-  --border-glass: rgba(255, 255, 255, 0.1);
-  --border-light: #334155;
-  --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-  --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
-  --shadow-glass: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
-  --shadow-glow: 0 0 15px rgba(99, 102, 241, 0.5);
+  /* Clean Surface (Default Light Mode / Artatix Standard) */
+  --bg-page: #f8fafc;
+  --bg-card: #ffffff;
+  --bg-card-muted: #f1f5f9;
+  --bg-input: #ffffff;
+  --bg-nav: rgba(255, 255, 255, 0.95);
+
+  --text-main: #0f172a;
+  --text-body: #334155;
+  --text-muted: #64748b;
+  --text-light: #94a3b8;
+  --text-white: #ffffff;
+
+  --border-light: #e2e8f0;
+  --border-subtle: #f1f5f9;
+  --border-focus: #2563eb;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.04);
+  --shadow-xl: 0 20px 25px -5px rgba(15, 23, 42, 0.1), 0 8px 10px -6px rgba(15, 23, 42, 0.05);
+  --shadow-card: 0 4px 20px -2px rgba(15, 23, 42, 0.06);
+  --shadow-glow-blue: 0 0 25px rgba(37, 99, 235, 0.25);
+  --shadow-glow-yellow: 0 0 25px rgba(250, 204, 21, 0.35);
 
   /* Typography */
-  --font-heading: 'Outfit', sans-serif;
-  --font-body: 'Inter', sans-serif;
+  --font-heading: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
 
-  /* Spacing */
-  --spacing-xs: 0.25rem;
-  --spacing-sm: 0.5rem;
-  --spacing-md: 1rem;
-  --spacing-lg: 1.5rem;
-  --spacing-xl: 2rem;
-  --spacing-2xl: 3rem;
-  
-  /* Radii */
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
-  --radius-2xl: 1.5rem;
+  /* Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
   --radius-full: 9999px;
-  
-  /* Layout */
-  --sidebar-width: 280px;
-  --header-height: 72px;
+
+  /* Legacy variable backward compatibility */
+  --bg-primary: var(--bg-page);
+  --bg-secondary: var(--bg-card);
+  --bg-tertiary: var(--bg-card-muted);
+  --text-primary: var(--text-main);
+  --text-secondary: var(--text-body);
+  --accent-primary: var(--yellow-400);
+  --accent-primary-hover: var(--yellow-500);
 }
 
-[data-theme='light'] {
-  --bg-primary: #e8edf3;
-  --bg-secondary: #ffffff;
-  --bg-tertiary: #f1f5f9;
-  
-  /* Efek Kaca untuk Light Mode: background putih transparan, border putih pekat */
-  --bg-glass: rgba(255, 255, 255, 0.65);
-  --bg-glass-hover: rgba(255, 255, 255, 0.85);
-  --bg-glass-light: rgba(255, 255, 255, 0.5);
+/* Optional Dark Mode */
+[data-theme='dark'] {
+  --bg-page: #0a1128;
+  --bg-card: #111d42;
+  --bg-card-muted: #172554;
+  --bg-input: #172554;
+  --bg-nav: rgba(10, 17, 40, 0.95);
 
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-main: #f8fafc;
+  --text-body: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-light: #64748b;
 
-  --logo-text: #0f172a;
-  --logo-mark-dot: #334155;
+  --border-light: rgba(255, 255, 255, 0.12);
+  --border-subtle: rgba(255, 255, 255, 0.06);
 
-  --border-glass: rgba(255, 255, 255, 0.8);
-  --border-light: #e2e8f0;
-  
-  --shadow-glass: 0 10px 40px -10px rgba(31, 38, 135, 0.1);
-  --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
-  --shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.03);
-  --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  --shadow-card: 0 8px 30px rgba(0, 0, 0, 0.4);
 }
 
-[data-theme='light'] body {
-  background-color: var(--bg-primary);
-  background-image: 
-    radial-gradient(circle at 10% 0%, rgba(253, 184, 39, 0.12), transparent 35%),
-    radial-gradient(circle at 90% 10%, rgba(99, 102, 241, 0.08), transparent 40%),
-    radial-gradient(circle at 80% 90%, rgba(236, 72, 153, 0.06), transparent 40%),
-    radial-gradient(circle at 20% 90%, rgba(16, 185, 129, 0.07), transparent 40%);
-  background-attachment: fixed;
-}
-
-* {
+/* Base reset */
+*, *::before, *::after {
+  box-sizing: border-box;
   margin: 0;
   padding: 0;
-  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
   font-family: var(--font-body);
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
+  background-color: var(--bg-page);
+  color: var(--text-body);
+  line-height: 1.6;
   min-height: 100vh;
   overflow-x: hidden;
-  background-image: 
-    radial-gradient(circle at 15% 50%, rgba(253, 184, 39, 0.08), transparent 25%),
-    radial-gradient(circle at 85% 30%, rgba(255, 152, 0, 0.08), transparent 25%);
-  background-attachment: fixed;
 }
 
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
-  font-weight: 600;
-  line-height: 1.2;
+  color: var(--text-main);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
 }
 
 a {
-  color: var(--accent-primary);
+  color: inherit;
   text-decoration: none;
-  transition: all 0.3s ease;
-}
-
-a:hover {
-  color: var(--accent-primary-hover);
-}
-
-ul {
-  list-style: none;
+  transition: color 0.2s ease;
 }
 
 button {
+  font-family: inherit;
   cursor: pointer;
-  font-family: var(--font-body);
   border: none;
-  background: none;
   outline: none;
+  background: none;
+  transition: all 0.2s ease;
 }
 
-/* Glassmorphism Utilities */
-.glass {
-  background: var(--bg-glass);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--border-glass);
-  box-shadow: var(--shadow-glass);
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
 }
 
-.glass-card {
-  background: var(--bg-glass);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--border-glass);
-  border-radius: var(--radius-xl);
-  padding: var(--spacing-lg);
-  box-shadow: var(--shadow-glass);
-  transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
-}
-
-.glass-card:hover {
-  transform: translateY(-5px);
-  box-shadow: var(--shadow-lg), var(--shadow-glow);
-  background: var(--bg-glass-hover);
-}
-
-/* Buttons */
+/* ==========================================================================
+   BUTTONS
+   ========================================================================== */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--spacing-sm);
-  padding: 0.75rem 1.5rem;
+  gap: 0.5rem;
+  padding: 0.625rem 1.25rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
   border-radius: var(--radius-md);
-  font-weight: 500;
-  transition: all 0.3s ease;
-  font-size: 0.95rem;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+}
+
+.btn:active {
+  transform: scale(0.98);
 }
 
 .btn:disabled {
-  opacity: 0.6;
+  opacity: 0.5;
   cursor: not-allowed;
+  pointer-events: none;
 }
 
+/* Primary Button - Royal Blue */
 .btn-primary {
-  background: var(--accent-gradient);
-  color: white;
-  box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+  background: var(--blue-700);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(29, 78, 216, 0.25);
 }
 
-.btn-primary:hover:not(:disabled) {
-  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.6);
+.btn-primary:hover {
+  background: var(--blue-800);
+  box-shadow: 0 4px 14px rgba(29, 78, 216, 0.35);
+  transform: translateY(-1px);
+  color: #ffffff;
+}
+
+/* Accent Button - Vibrant Yellow */
+.btn-accent, .btn-warning {
+  background: var(--yellow-400);
+  color: #0f172a;
+  box-shadow: 0 2px 8px rgba(250, 204, 21, 0.3);
+  font-weight: 700;
+}
+
+.btn-accent:hover, .btn-warning:hover {
+  background: var(--yellow-500);
+  box-shadow: 0 4px 14px rgba(250, 204, 21, 0.45);
+  transform: translateY(-1px);
+  color: #0f172a;
+}
+
+/* Secondary Button - Light Gray/White */
+.btn-secondary {
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-secondary:hover {
+  background: var(--bg-card-muted);
+  border-color: var(--blue-300);
+  color: var(--blue-700);
+}
+
+/* Outline Button - Blue border */
+.btn-outline {
+  background: transparent;
+  color: var(--blue-700);
+  border: 1.5px solid var(--blue-700);
+}
+
+.btn-outline:hover {
+  background: var(--blue-50);
+  color: var(--blue-800);
+}
+
+/* White Button - For dark hero areas */
+.btn-white {
+  background: #ffffff;
+  color: var(--blue-700);
+  font-weight: 700;
+  box-shadow: var(--shadow-md);
+}
+
+.btn-white:hover {
+  background: var(--yellow-400);
+  color: #0f172a;
   transform: translateY(-2px);
 }
 
-.btn-secondary {
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
+/* Sizes */
+.btn-lg {
+  padding: 0.875rem 1.75rem;
+  font-size: 1.0625rem;
+  border-radius: var(--radius-lg);
+}
+
+.btn-sm {
+  padding: 0.375rem 0.75rem;
+  font-size: 0.8125rem;
+  border-radius: var(--radius-sm);
+}
+
+.btn-icon {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: var(--radius-md);
+  display: inline-grid;
+  place-items: center;
+}
+
+/* ==========================================================================
+   CARDS & CONTAINERS
+   ========================================================================== */
+.artatix-card, .glass-card {
+  background: var(--bg-card);
   border: 1px solid var(--border-light);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.btn-secondary:hover:not(:disabled) {
-  background: var(--bg-secondary);
-  border-color: var(--text-muted);
+.artatix-card-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-xl);
+  border-color: var(--blue-200);
 }
 
-.btn-danger {
-  background: rgba(239, 68, 68, 0.1);
+/* ==========================================================================
+   BADGES & CHIPS
+   ========================================================================== */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: var(--radius-full);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.badge-yellow {
+  background: var(--yellow-400);
+  color: #0f172a;
+}
+
+.badge-blue {
+  background: var(--blue-50);
+  color: var(--blue-700);
+  border: 1px solid var(--blue-200);
+}
+
+.badge-green {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.badge-red {
+  background: var(--danger-bg);
   color: var(--danger);
-  border: 1px solid rgba(239, 68, 68, 0.2);
 }
 
-.btn-danger:hover:not(:disabled) {
-  background: rgba(239, 68, 68, 0.2);
-}
-
-/* Inputs */
-.form-group {
-  margin-bottom: var(--spacing-md);
-}
-
+/* ==========================================================================
+   INPUTS & FORM CONTROLS
+   ========================================================================== */
 .form-label {
   display: block;
-  margin-bottom: var(--spacing-xs);
   font-size: 0.875rem;
-  color: var(--text-secondary);
-  font-weight: 500;
+  font-weight: 600;
+  color: var(--text-main);
+  margin-bottom: 0.375rem;
 }
 
 .form-control {
   width: 100%;
   padding: 0.75rem 1rem;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-light);
+  font-size: 0.9375rem;
+  font-family: inherit;
+  color: var(--text-main);
+  background-color: var(--bg-input);
+  border: 1.5px solid var(--border-light);
   border-radius: var(--radius-md);
-  color: var(--text-primary);
-  font-family: var(--font-body);
-  transition: all 0.3s ease;
+  transition: all 0.2s ease;
+  outline: none;
 }
 
 .form-control:focus {
-  outline: none;
-  border-color: var(--accent-primary);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+  border-color: var(--blue-600);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 
-/* Badges */
-.badge {
-  display: inline-block;
-  padding: 0.25rem 0.75rem;
-  border-radius: var(--radius-full);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+.form-control::placeholder {
+  color: var(--text-light);
 }
 
-.badge-success { background: rgba(16, 185, 129, 0.1); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.2); }
-.badge-warning { background: rgba(245, 158, 11, 0.1); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.2); }
-.badge-danger { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.2); }
-.badge-info { background: rgba(59, 130, 246, 0.1); color: var(--info); border: 1px solid rgba(59, 130, 246, 0.2); }
-
-/* Tables */
-.table-container {
-  width: 100%;
-  overflow-x: auto;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-glass);
+/* ==========================================================================
+   E-TICKET PERFORATION & PASS STYLING
+   ========================================================================== */
+.ticket-pass {
+  background: #ffffff;
+  border-radius: var(--radius-xl);
+  box-shadow: 0 20px 40px -10px rgba(15, 23, 42, 0.12);
+  border: 1px solid var(--border-light);
+  overflow: hidden;
+  position: relative;
 }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
+.ticket-notch-left, .ticket-notch-right {
+  position: absolute;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  background-color: var(--bg-page);
+  border-radius: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
 }
 
-th {
-  background: rgba(255, 255, 255, 0.03);
-  padding: 1rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-  font-size: 0.875rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  border-bottom: 1px solid var(--border-glass);
+.ticket-notch-left {
+  left: -14px;
+  border-right: 1px solid var(--border-light);
 }
 
-td {
-  padding: 1rem;
-  border-bottom: 1px solid var(--border-glass);
-  color: var(--text-primary);
+.ticket-notch-right {
+  right: -14px;
+  border-left: 1px solid var(--border-light);
 }
 
-tbody tr {
-  transition: background 0.3s ease;
+.ticket-perforation {
+  border-top: 2px dashed #cbd5e1;
+  margin: 1.5rem 0;
+  position: relative;
 }
 
-tbody tr:hover {
-  background: rgba(255, 255, 255, 0.02);
+/* Print styles for physical e-ticket */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .customer-header, .customer-footer, .no-print {
+    display: none !important;
+  }
+  .ticket-pass {
+    box-shadow: none !important;
+    border: 2px solid #000000 !important;
+    page-break-inside: avoid;
+  }
 }
 
-/* Utils */
-.flex { display: flex; }
-.items-center { align-items: center; }
-.justify-between { justify-content: space-between; }
-.justify-center { justify-content: center; }
-.gap-2 { gap: 0.5rem; }
-.gap-4 { gap: 1rem; }
-.mt-4 { margin-top: 1rem; }
-.mb-4 { margin-bottom: 1rem; }
-.text-center { text-align: center; }
-.text-muted { color: var(--text-muted); }
-.text-secondary { color: var(--text-secondary); }
-.text-gradient {
-  background: var(--accent-gradient);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

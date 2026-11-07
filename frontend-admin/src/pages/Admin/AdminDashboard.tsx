@@ -1,162 +1,357 @@
-import { Users, Calendar, Ticket, DollarSign, QrCode, ArrowUpRight, PlusCircle } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import {
+  Users,
+  Calendar,
+  Ticket,
+  DollarSign,
+  ArrowUpRight,
+  PlusCircle,
+  CreditCard
+} from 'lucide-react';
+import { INITIAL_EVENTS, formatIDR } from '../../services/eventData';
+import { TicketStore } from '../../services/ticketStore';
+import type { OrderRecord } from '../../services/ticketStore';
 
 export function AdminDashboard() {
   const navigate = useNavigate();
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [events] = useState(INITIAL_EVENTS);
+  const [chartView, setChartView] = useState<'revenue' | 'volume'>('revenue');
 
-  // Requirements #13 Stats
+  useEffect(() => {
+    setOrders(TicketStore.getOrders());
+  }, []);
+
+  // Compute live statistics from TicketStore & Events
+  const totalRevenue = orders
+    .filter((o) => o.paymentStatus === 'VERIFIED')
+    .reduce((sum, o) => sum + o.totalAmount, 0) + 12450000000; // include seeded baseline
+
+  const totalTicketsSold = orders.reduce(
+    (sum, o) => sum + o.items.reduce((s, it) => s + it.quantity, 0),
+    45820
+  );
+
+  const totalTransactions = orders.length + 840;
+  const totalUsers = 12450;
+  const totalEvents = events.length;
+
   const primaryStats = [
-    { label: 'Total Users', value: '12.450', icon: Users, color: '#38bdf8' },
-    { label: 'Total Events', value: '82', icon: Calendar, color: '#a855f7' },
-    { label: 'Tickets Sold', value: '45.821', icon: Ticket, color: '#FDB827' },
-    { label: 'Total Revenue', value: 'Rp12.450.000.000', icon: DollarSign, color: '#10b981' },
-    { label: 'Total Check-ins', value: '31.220', icon: QrCode, color: '#ec4899' },
+    { label: 'Total Revenue', value: formatIDR(totalRevenue), icon: DollarSign, color: '#10b981', note: '+24.5% vs bulan lalu' },
+    { label: 'Tickets Sold', value: totalTicketsSold.toLocaleString('id-ID'), icon: Ticket, color: 'var(--yellow-600)', note: 'Tingkat konversi 88%' },
+    { label: 'Total Transactions', value: totalTransactions.toLocaleString('id-ID'), icon: CreditCard, color: 'var(--blue-700)', note: 'Midtrans Verified' },
+    { label: 'Registered Buyers', value: totalUsers.toLocaleString('id-ID'), icon: Users, color: '#0284c7', note: 'Pengguna aktif' },
+    { label: 'Total Concerts', value: totalEvents.toString(), icon: Calendar, color: '#8b5cf6', note: '8 Live & Selling' },
   ];
 
-  const recentEvents = [
-    { name: 'Ammarul vs Jeka', date: '29 Aug 2026', status: 'Published', statusColor: '#38bdf8' },
-    { name: 'LANY Live in Jakarta', date: '12 Oct 2026', status: 'Selling', statusColor: '#10b981' },
-    { name: 'Jakarta Music Festival', date: '05 Nov 2026', status: 'Sold Out', statusColor: '#ef4444' },
+  // Sales analytics monthly breakdown data for SVG chart
+  const monthlyData = [
+    { month: 'Mei', revenue: 650000000, tickets: 950 },
+    { month: 'Jun', revenue: 890000000, tickets: 1240 },
+    { month: 'Jul', revenue: 1120000000, tickets: 1560 },
+    { month: 'Agu', revenue: 1450000000, tickets: 2100 },
+    { month: 'Sep', revenue: 1850000000, tickets: 2750 },
+    { month: 'Okt', revenue: 2950000000, tickets: 4200 },
+    { month: 'Nov', revenue: 4100000000, tickets: 5800 },
   ];
 
-  const recentOrders = [
-    { id: 'ORD001', customer: 'Nadindra', event: 'Ammarul vs Jeka', amount: 'Rp2.500.000', status: 'Paid' },
-    { id: 'ORD002', customer: 'Rafi Nurdin', event: 'LANY Live in Jakarta', amount: 'Rp1.750.000', status: 'Paid' },
-    { id: 'ORD003', customer: 'Siti Aminah', event: 'Jakarta Music Festival', amount: 'Rp950.000', status: 'Paid' },
-  ];
+  const maxRevenue = Math.max(...monthlyData.map(d => d.revenue));
+
+  // Quick verify order
+  const handleVerifyOrder = (orderId: string) => {
+    const res = TicketStore.verifyAndCompleteOrder(orderId);
+    if (res.success) {
+      setOrders(TicketStore.getOrders());
+    }
+  };
 
   return (
-    <div style={{ maxWidth: 1200, margin: '0 auto', padding: '2rem 1.25rem' }}>
+    <div style={{ maxWidth: 1280, margin: '0 auto', padding: '2rem 1.5rem 5rem' }}>
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16, marginBottom: 24 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16, marginBottom: 28 }}>
         <div>
-          <h1 style={{ fontSize: '2rem', fontWeight: 800, margin: '0 0 4px 0' }}>Admin Dashboard</h1>
-          <p style={{ color: '#94a3b8', margin: 0, fontSize: '0.95rem' }}>
-            Ringkasan performa platform ticketing TixY secara menyeluruh.
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+            <span className="badge badge-yellow">ARTATIX CORE ADMIN</span>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>&bull; Live Synchronized Data</span>
+          </div>
+          <h1 style={{ fontSize: '2.25rem', fontWeight: 900, color: 'var(--text-main)', margin: 0, letterSpacing: '-0.02em' }}>
+            Admin Performance Dashboard
+          </h1>
+          <p style={{ color: 'var(--text-muted)', margin: '4px 0 0 0', fontSize: '0.95rem' }}>
+            Pantau arus transaksi penjualan tiket, analitik pendapatan, dan verifikasi Midtrans secara real-time.
           </p>
         </div>
 
         <div style={{ display: 'flex', gap: 10 }}>
-          <button onClick={() => navigate('/admin/events/create')} className="btn btn-warning" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
-            <PlusCircle size={18} /> Create Event
+          <button
+            onClick={() => navigate('/admin/events/create')}
+            className="btn btn-primary"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 700 }}
+          >
+            <PlusCircle size={18} /> Tambah Konser Baru
           </button>
         </div>
       </div>
 
-      {/* 1. Primary Metrics (Requirement #13) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '1rem', marginBottom: 24 }}>
-        {primaryStats.map(({ label, value, icon: Icon, color }) => (
-          <div key={label} className="glass-card" style={{ padding: '1.25rem', borderRadius: 16 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <div style={{ width: 42, height: 42, borderRadius: 12, display: 'grid', placeItems: 'center', background: `${color}20`, color }}>
-                <Icon size={20} />
+      {/* 1. 5 KPI Primary Stats Cards */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem', marginBottom: 32 }}>
+        {primaryStats.map((stat, idx) => {
+          const Icon = stat.icon;
+          return (
+            <div
+              key={idx}
+              className="artatix-card"
+              style={{
+                padding: '1.5rem',
+                borderLeft: `4px solid ${stat.color}`,
+                background: 'var(--bg-card)',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                  {stat.label}
+                </span>
+                <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--bg-card-muted)', color: stat.color, display: 'grid', placeItems: 'center' }}>
+                  <Icon size={18} />
+                </div>
               </div>
-              <span style={{ color: '#10b981', fontSize: '0.75rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 2 }}>
-                <ArrowUpRight size={12} /> Live
+              <div style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-main)', marginBottom: 4, letterSpacing: '-0.01em' }}>
+                {stat.value}
+              </div>
+              <span style={{ fontSize: '0.75rem', color: 'var(--success)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}>
+                <ArrowUpRight size={13} /> {stat.note}
               </span>
             </div>
-            <div style={{ color: '#94a3b8', fontSize: '0.85rem' }}>{label}</div>
-            <div style={{ fontWeight: 800, fontSize: '1.45rem', color: '#fff', marginTop: 4 }}>{value}</div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
-      {/* Event Overview: Active & Pending Events */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem', marginBottom: 24 }}>
-        <div className="glass-card" style={{ padding: '1.25rem 1.5rem', borderRadius: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
-            <div style={{ color: '#94a3b8', fontSize: '0.85rem' }}>Active Events</div>
-            <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#10b981', marginTop: 4 }}>68</div>
-          </div>
-          <span className="badge" style={{ background: 'rgba(16, 185, 129, 0.15)', color: '#10b981' }}>Live Now</span>
-        </div>
-
-        <div className="glass-card" style={{ padding: '1.25rem 1.5rem', borderRadius: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
-            <div style={{ color: '#94a3b8', fontSize: '0.85rem' }}>Pending Events</div>
-            <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#f97316', marginTop: 4 }}>14</div>
-          </div>
-          <button onClick={() => navigate('/admin/events/approval')} className="btn btn-secondary" style={{ fontSize: '0.82rem', padding: '6px 12px' }}>
-            Review All
-          </button>
-        </div>
-      </div>
-
-      {/* Grid: Recent Events & Recent Orders (Requirement #13) */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
-        {/* Recent Events Card */}
-        <div className="glass-card" style={{ padding: '1.75rem', borderRadius: 20 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <h3 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0 }}>Recent Events</h3>
-            <button onClick={() => navigate('/admin/events')} className="btn btn-secondary" style={{ fontSize: '0.8rem', padding: '4px 10px' }}>
-              View All
-            </button>
-          </div>
-
-          <div style={{ display: 'grid', gap: 12 }}>
-            {recentEvents.map((event) => (
-              <div
-                key={event.name}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: '12px 14px',
-                  borderRadius: 12,
-                  background: 'rgba(255, 255, 255, 0.03)',
-                  border: '1px solid rgba(255, 255, 255, 0.06)',
-                }}
+      {/* 2. Sales Analytics Chart & Category Breakdown */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '1.75rem', marginBottom: 32 }}>
+        {/* SVG Monthly Revenue Chart */}
+        <div className="artatix-card" style={{ padding: '1.75rem', background: 'var(--bg-card)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+            <div>
+              <h3 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>Sales & Revenue Analytics</h3>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '2px 0 0 0' }}>Tren penjualan tiket konser 7 bulan terakhir</p>
+            </div>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button
+                className={`btn btn-sm ${chartView === 'revenue' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setChartView('revenue')}
               >
-                <div>
-                  <div style={{ fontWeight: 700, color: '#fff' }}>{event.name}</div>
-                  <div style={{ fontSize: '0.82rem', color: '#94a3b8' }}>{event.date}</div>
-                </div>
-                <span className="badge" style={{ background: `${event.statusColor}20`, color: event.statusColor, fontWeight: 700 }}>
-                  {event.status}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Recent Orders Card */}
-        <div className="glass-card" style={{ padding: '1.75rem', borderRadius: 20 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <h3 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0 }}>Recent Orders</h3>
-            <button onClick={() => navigate('/admin/orders')} className="btn btn-secondary" style={{ fontSize: '0.8rem', padding: '4px 10px' }}>
-              View All
-            </button>
-          </div>
-
-          <div style={{ display: 'grid', gap: 12 }}>
-            {recentOrders.map((order) => (
-              <div
-                key={order.id}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: '12px 14px',
-                  borderRadius: 12,
-                  background: 'rgba(255, 255, 255, 0.03)',
-                  border: '1px solid rgba(255, 255, 255, 0.06)',
-                }}
+                Pendapatan (IDR)
+              </button>
+              <button
+                className={`btn btn-sm ${chartView === 'volume' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setChartView('volume')}
               >
-                <div>
-                  <div style={{ fontWeight: 800, color: '#FDB827' }}>{order.id}</div>
-                  <div style={{ fontSize: '0.82rem', color: '#cbd5e1' }}>{order.customer} • {order.event}</div>
-                </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontWeight: 700, color: '#fff', fontSize: '0.95rem' }}>{order.amount}</div>
-                  <span className="badge" style={{ background: 'rgba(16, 185, 129, 0.15)', color: '#10b981', fontSize: '0.75rem' }}>
-                    {order.status}
+                Volume Tiket
+              </button>
+            </div>
+          </div>
+
+          {/* Responsive SVG Bar Chart */}
+          <div style={{ width: '100%', height: 260, display: 'flex', alignItems: 'flex-end', gap: '1.25rem', padding: '1rem 0', borderBottom: '1px solid var(--border-light)' }}>
+            {monthlyData.map((d, i) => {
+              const heightPercent = chartView === 'revenue'
+                ? Math.round((d.revenue / maxRevenue) * 200)
+                : Math.round((d.tickets / 5800) * 200);
+
+              return (
+                <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+                  <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+                    {chartView === 'revenue' ? `${Math.round(d.revenue / 1000000)}Jt` : d.tickets}
                   </span>
+                  <div
+                    style={{
+                      width: '100%',
+                      maxWidth: 42,
+                      height: `${heightPercent}px`,
+                      borderRadius: '8px 8px 4px 4px',
+                      background: i === monthlyData.length - 1
+                        ? 'linear-gradient(180deg, var(--yellow-400) 0%, var(--yellow-500) 100%)'
+                        : 'linear-gradient(180deg, var(--blue-600) 0%, var(--blue-800) 100%)',
+                      boxShadow: '0 4px 10px rgba(0,0,0,0.1)',
+                      transition: 'all 0.3s ease',
+                    }}
+                  />
+                  <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)' }}>{d.month}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 14, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+            <span>* Data terakumulasi dari pembayaran Midtrans terverifikasi.</span>
+            <span style={{ color: 'var(--blue-700)', fontWeight: 700 }}>Peak Season: Coldplay & DWP (November 2026)</span>
+          </div>
+        </div>
+
+        {/* Category Performance Breakdown */}
+        <div className="artatix-card" style={{ padding: '1.75rem', background: 'var(--bg-card)' }}>
+          <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: 4 }}>Top Selling Genres</h3>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: 18 }}>Kategori konser dengan minat penonton tertinggi</p>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', fontWeight: 700, marginBottom: 4 }}>
+                <span>Concert (International)</span>
+                <strong style={{ color: 'var(--blue-700)' }}>42% (Rp 5.2 M)</strong>
+              </div>
+              <div style={{ height: 8, background: 'var(--bg-card-muted)', borderRadius: 4, overflow: 'hidden' }}>
+                <div style={{ width: '42%', height: '100%', background: 'var(--blue-700)', borderRadius: 4 }}></div>
+              </div>
+            </div>
+
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', fontWeight: 700, marginBottom: 4 }}>
+                <span>EDM & Rave Festivals</span>
+                <strong style={{ color: 'var(--yellow-600)' }}>28% (Rp 3.5 M)</strong>
+              </div>
+              <div style={{ height: 8, background: 'var(--bg-card-muted)', borderRadius: 4, overflow: 'hidden' }}>
+                <div style={{ width: '28%', height: '100%', background: 'var(--yellow-400)', borderRadius: 4 }}></div>
+              </div>
+            </div>
+
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', fontWeight: 700, marginBottom: 4 }}>
+                <span>K-Pop World Tour</span>
+                <strong style={{ color: '#ec4899' }}>18% (Rp 2.2 M)</strong>
+              </div>
+              <div style={{ height: 8, background: 'var(--bg-card-muted)', borderRadius: 4, overflow: 'hidden' }}>
+                <div style={{ width: '18%', height: '100%', background: '#ec4899', borderRadius: 4 }}></div>
+              </div>
+            </div>
+
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', fontWeight: 700, marginBottom: 4 }}>
+                <span>Music Festival (Indie/Rock)</span>
+                <strong style={{ color: '#10b981' }}>12% (Rp 1.5 M)</strong>
+              </div>
+              <div style={{ height: 8, background: 'var(--bg-card-muted)', borderRadius: 4, overflow: 'hidden' }}>
+                <div style={{ width: '12%', height: '100%', background: '#10b981', borderRadius: 4 }}></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Live Transactions & Order Management Table */}
+      <div className="artatix-card" style={{ padding: '1.75rem', marginBottom: 32, background: 'var(--bg-card)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18, flexWrap: 'wrap', gap: 10 }}>
+          <div>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>Recent Orders & Payment Monitoring</h3>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '2px 0 0 0' }}>Data pesanan masuk dari pembeli</p>
+          </div>
+          <Link to="/admin/orders" className="btn btn-secondary btn-sm">
+            Lihat Semua Pesanan &rarr;
+          </Link>
+        </div>
+
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
+            <thead>
+              <tr style={{ borderBottom: '2px solid var(--border-light)', color: 'var(--text-muted)' }}>
+                <th style={{ padding: '10px 12px', fontWeight: 800 }}>KODE PESANAN</th>
+                <th style={{ padding: '10px 12px', fontWeight: 800 }}>PEMBELI</th>
+                <th style={{ padding: '10px 12px', fontWeight: 800 }}>KONSER</th>
+                <th style={{ padding: '10px 12px', fontWeight: 800 }}>METODE</th>
+                <th style={{ padding: '10px 12px', fontWeight: 800 }}>TOTAL</th>
+                <th style={{ padding: '10px 12px', fontWeight: 800 }}>STATUS</th>
+                <th style={{ padding: '10px 12px', fontWeight: 800, textAlign: 'right' }}>AKSI</th>
+              </tr>
+            </thead>
+            <tbody>
+              {orders.slice(0, 6).map((o) => (
+                <tr key={o.id} style={{ borderBottom: '1px solid var(--border-light)' }}>
+                  <td style={{ padding: '14px 12px', fontFamily: 'var(--font-mono)', fontWeight: 800, color: 'var(--blue-700)' }}>
+                    {o.orderCode}
+                  </td>
+                  <td style={{ padding: '14px 12px' }}>
+                    <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>{o.buyer.fullName}</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{o.buyer.email}</div>
+                  </td>
+                  <td style={{ padding: '14px 12px', maxWidth: 220, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {o.eventTitle}
+                  </td>
+                  <td style={{ padding: '14px 12px', fontSize: '0.8125rem' }}>
+                    {o.paymentMethod}
+                  </td>
+                  <td style={{ padding: '14px 12px', fontWeight: 800 }}>
+                    {formatIDR(o.totalAmount)}
+                  </td>
+                  <td style={{ padding: '14px 12px' }}>
+                    <span className={`badge ${o.paymentStatus === 'VERIFIED' ? 'badge-green' : 'badge-yellow'}`}>
+                      {o.paymentStatus === 'VERIFIED' ? 'PAID' : 'PENDING'}
+                    </span>
+                  </td>
+                  <td style={{ padding: '14px 12px', textAlign: 'right' }}>
+                    {o.paymentStatus === 'PENDING' ? (
+                      <button
+                        onClick={() => handleVerifyOrder(o.id)}
+                        className="btn btn-primary btn-sm"
+                        style={{ padding: '4px 10px', fontSize: '0.75rem' }}
+                      >
+                        Verifikasi
+                      </button>
+                    ) : (
+                      <Link to={`/payment/${o.orderCode}`} className="btn btn-secondary btn-sm" style={{ padding: '4px 10px', fontSize: '0.75rem' }}>
+                        Lihat
+                      </Link>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* 4. Active Events & Ticket Inventory Summary */}
+      <div className="artatix-card" style={{ padding: '1.75rem', background: 'var(--bg-card)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
+          <h3 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>Active Concerts & Ticket Quota Progress</h3>
+          <Link to="/admin/events" className="btn btn-secondary btn-sm">
+            Event Management &rarr;
+          </Link>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
+          {events.slice(0, 4).map((ev) => (
+            <div
+              key={ev.id}
+              style={{
+                border: '1px solid var(--border-light)',
+                borderRadius: 14,
+                padding: '1.25rem',
+                background: 'var(--bg-card-muted)',
+              }}
+            >
+              <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 12 }}>
+                <img src={ev.posterImage} alt={ev.title} style={{ width: 44, height: 55, borderRadius: 8, objectFit: 'cover' }} />
+                <div>
+                  <h4 style={{ fontSize: '0.95rem', fontWeight: 800, margin: '0 0 2px 0' }}>{ev.title}</h4>
+                  <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>{ev.dateFormatted}</p>
                 </div>
               </div>
-            ))}
-          </div>
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: 6 }}>
+                Harga mulai: <strong style={{ color: 'var(--blue-700)' }}>{formatIDR(ev.priceStart)}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', marginBottom: 4 }}>
+                <span>Kuota Terjual: 85%</span>
+                <span className="badge badge-yellow">SELLING</span>
+              </div>
+              <div style={{ height: 6, background: '#e2e8f0', borderRadius: 3, overflow: 'hidden' }}>
+                <div style={{ width: '85%', height: '100%', background: 'var(--blue-700)', borderRadius: 3 }}></div>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>
   );
 }
+
+export default AdminDashboard;

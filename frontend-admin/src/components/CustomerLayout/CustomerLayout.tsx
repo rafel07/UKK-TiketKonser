@@ -1,14 +1,37 @@
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { Search, ShoppingCart, User, Bell, MapPin, Calendar, Menu, Sun, Moon, LogOut, LayoutDashboard, Compass } from 'lucide-react';
+import {
+  Search,
+  Ticket,
+  User,
+  Menu,
+  X,
+  ChevronDown,
+  LogOut,
+  LayoutDashboard,
+  Compass,
+  Calendar,
+  Sparkles,
+  ShieldCheck,
+  CheckCircle2,
+  Mail,
+  Phone,
+  CreditCard,
+  QrCode
+} from 'lucide-react';
 import { useState, useEffect } from 'react';
 import './CustomerLayout.css';
-import { RegionsModal } from '../../pages/Regions/Regions';
 import { useAuth } from '../../context/AuthContext';
+import { TicketStore } from '../../services/ticketStore';
 
 export function CustomerLayout() {
   const [isScrolled, setIsScrolled] = useState(false);
-  const [theme, setTheme] = useState(localStorage.getItem('theme') || 'dark');
-  const [isRegionsOpen, setIsRegionsOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeTicketCount, setActiveTicketCount] = useState(0);
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
+
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -21,185 +44,429 @@ export function CustomerLayout() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  // Update ticket count badge
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('theme', theme);
-  }, [theme]);
+    const tickets = TicketStore.getETickets();
+    const validCount = tickets.filter(t => t.status === 'VALID').length;
+    setActiveTicketCount(validCount);
+  }, [location.pathname]);
 
-  const toggleTheme = () => {
-    setTheme(prev => prev === 'dark' ? 'light' : 'dark');
-  };
+  // Close mobile menu on route change
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setUserDropdownOpen(false);
+  }, [location.pathname]);
 
   const handleLogout = async () => {
     await logout();
+    setUserDropdownOpen(false);
     navigate('/login');
   };
 
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      navigate(`/events?search=${encodeURIComponent(searchQuery.trim())}`);
+    } else {
+      navigate('/events');
+    }
+  };
+
+  const handleNewsletterSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newsletterEmail) {
+      setNewsletterSubscribed(true);
+      setTimeout(() => setNewsletterSubscribed(false), 4000);
+      setNewsletterEmail('');
+    }
+  };
+
   return (
-    <div className="customer-layout">
-      {/* Premium Glass Header */}
-      <header className={`customer-header ${isScrolled ? 'scrolled' : ''}`}>
-        <div className="customer-header-inner">
-          <div className="header-left">
-            <Link to="/" className="brand-logo">
-              <div className="logo-icon-wrapper">
-                <span className="logo-icon-inner"></span>
-              </div>
-              <span className="kios">TixY</span>
-            </Link>
-            
-            <nav className="customer-nav desktop-only">
-              <Link to="/events" className={location.pathname === '/events' ? 'active' : ''}>
-                <Compass size={16} /> Jelajahi
-              </Link>
-              <Link to="/events" className={location.pathname === '/events' ? 'active' : ''}>
-                <Calendar size={16} /> Event
-              </Link>
-              <Link to="/daerah" onClick={(event) => { event.preventDefault(); setIsRegionsOpen(true); }} className={location.pathname === '/daerah' || location.pathname === '/atraksi' ? 'active' : ''}>
-                <MapPin size={16} /> Kategori
-              </Link>
-            </nav>
-          </div>
-          
-          <div className="header-center desktop-only">
-            <div className="search-container glass">
-              <Search className="search-icon" size={18} />
-              <input type="text" placeholder="Cari konser, event, kategori..." />
-              <div className="search-shortcut">⌘K</div>
+    <div className="artatix-customer-layout">
+      {/* Top Banner Alert (Artatix Highlights) */}
+      <div className="artatix-top-announcement">
+        <div className="announcement-content">
+          <span className="announcement-badge">
+            <Sparkles size={13} /> PRESALE AKTIF
+          </span>
+          <span className="announcement-text">
+            Tiket <strong>Coldplay</strong> & <strong>DWP Fest 2026</strong> tersedia! Gunakan voucher <span className="voucher-highlight">ARTATIXFIRST</span> untuk diskon Rp 100.000.
+          </span>
+          <Link to="/events" className="announcement-link">
+            Beli Sekarang &rarr;
+          </Link>
+        </div>
+      </div>
+
+      {/* Main Sticky Navbar */}
+      <header className={`artatix-navbar ${isScrolled ? 'scrolled' : ''}`}>
+        <div className="navbar-container">
+          {/* Logo Brand */}
+          <Link to="/" className="artatix-brand">
+            <div className="brand-symbol">
+              <span className="symbol-ticket"></span>
+              <span className="symbol-star">★</span>
             </div>
-          </div>
+            <div className="brand-text-wrap">
+              <span className="brand-title">ARTATIX</span>
+              <span className="brand-subtitle">TICKETING</span>
+            </div>
+          </Link>
 
-          <div className="header-right">
-            <button className="icon-btn action-btn theme-toggle-btn" onClick={toggleTheme}>
-              {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+          {/* Desktop Search Bar */}
+          <form className="navbar-search desktop-only" onSubmit={handleSearchSubmit}>
+            <Search className="search-icon" size={17} />
+            <input
+              type="text"
+              placeholder="Cari konser, festival, artis favorit..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            {searchQuery && (
+              <button type="button" className="clear-btn" onClick={() => setSearchQuery('')}>
+                <X size={14} />
+              </button>
+            )}
+            <button type="submit" className="search-submit-btn">
+              Cari
             </button>
-            
-            <Link to="/notifications" className="icon-btn action-btn" aria-label="Notifikasi">
-              <Bell size={20} />
-              <span className="notification-dot"></span>
+          </form>
+
+          {/* Navigation Links */}
+          <nav className="navbar-links desktop-only">
+            <Link to="/" className={location.pathname === '/' ? 'active' : ''}>
+              Home
             </Link>
-            
-            <Link to="/favorites" className="icon-btn action-btn" aria-label="Favorite">
-              <ShoppingCart size={20} />
-              <span className="cart-badge">2</span>
+            <Link to="/events" className={location.pathname === '/events' ? 'active' : ''}>
+              Explore Events
+            </Link>
+            <Link to="/categories" className={location.pathname === '/categories' ? 'active' : ''}>
+              Categories
+            </Link>
+            <a href="/#how-it-works">How It Works</a>
+            <a href="/#why-us">About Us</a>
+          </nav>
+
+          {/* Right Action Buttons */}
+          <div className="navbar-actions">
+            {/* My Tickets Shortcut */}
+            <Link to="/tickets" className="action-ticket-btn" title="Tiket Saya">
+              <Ticket size={18} />
+              <span className="desktop-only">My Tickets</span>
+              {activeTicketCount > 0 && (
+                <span className="ticket-counter-badge">{activeTicketCount}</span>
+              )}
             </Link>
 
-            {user && user.role === 'USER' ? (
-              // Navigation USER Aktif (Requirement #5)
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Link to="/tickets" className="btn btn-secondary desktop-only" style={{ padding: '0.55rem 0.9rem', fontSize: '0.85rem' }}>
-                  <span>My Tickets</span>
-                </Link>
-                <Link to="/dashboard" className="btn btn-warning desktop-only" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '0.55rem 1rem', fontSize: '0.85rem', fontWeight: 700 }}>
-                  <LayoutDashboard size={15} />
-                  <span>Dashboard</span>
-                </Link>
-                <Link to="/profile" className="icon-btn action-btn" aria-label="Profile" title={user.name}>
-                  <User size={18} />
-                </Link>
-                <button onClick={handleLogout} className="icon-btn action-btn" title="Logout" style={{ color: '#ef4444' }}>
-                  <LogOut size={18} />
+            {/* Auth Dropdown / Buttons */}
+            {user ? (
+              <div className="user-menu-wrapper">
+                <button
+                  className="user-profile-toggle"
+                  onClick={() => setUserDropdownOpen(!userDropdownOpen)}
+                  aria-expanded={userDropdownOpen}
+                >
+                  <div className="user-avatar-circle">
+                    {user.name.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="user-meta desktop-only">
+                    <span className="user-name">{user.name.split(' ')[0]}</span>
+                    <span className="user-role-badge">{user.role}</span>
+                  </div>
+                  <ChevronDown size={15} className={`chevron ${userDropdownOpen ? 'rotate' : ''}`} />
                 </button>
+
+                {userDropdownOpen && (
+                  <div className="user-dropdown-menu">
+                    <div className="dropdown-user-header">
+                      <p className="full-name">{user.name}</p>
+                      <p className="email">{user.email}</p>
+                    </div>
+
+                    <div className="dropdown-divider"></div>
+
+                    {user.role === 'ADMIN' && (
+                      <Link to="/admin" className="dropdown-item admin-highlight">
+                        <LayoutDashboard size={16} /> Admin Portal
+                      </Link>
+                    )}
+
+                    {user.role === 'PETUGAS' && (
+                      <Link to="/staff" className="dropdown-item staff-highlight">
+                        <QrCode size={16} /> Petugas Check-In
+                      </Link>
+                    )}
+
+                    <Link to="/dashboard" className="dropdown-item">
+                      <LayoutDashboard size={16} /> User Dashboard
+                    </Link>
+
+                    <Link to="/tickets" className="dropdown-item">
+                      <Ticket size={16} /> My Tickets ({activeTicketCount})
+                    </Link>
+
+                    <Link to="/orders" className="dropdown-item">
+                      <CreditCard size={16} /> Riwayat Transaksi
+                    </Link>
+
+                    <Link to="/profile" className="dropdown-item">
+                      <User size={16} /> Profil Saya
+                    </Link>
+
+                    <div className="dropdown-divider"></div>
+
+                    <button onClick={handleLogout} className="dropdown-item logout-action">
+                      <LogOut size={16} /> Keluar
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
-              // Guest Navigation
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Link to="/tickets" className="btn btn-secondary desktop-only" style={{ padding: '0.55rem 0.9rem', fontSize: '0.85rem' }}>
-                  <span>My Tickets</span>
+              <div className="auth-buttons desktop-only">
+                <Link to="/login" className="btn btn-secondary btn-sm">
+                  Masuk
                 </Link>
-                <Link to="/login" className="btn btn-primary login-btn desktop-only" style={{ padding: '0.55rem 1.1rem', fontSize: '0.88rem', fontWeight: 700 }}>
-                  <User size={16} />
-                  <span>Masuk</span>
+                <Link to="/register" className="btn btn-accent btn-sm">
+                  Daftar
                 </Link>
               </div>
             )}
 
-            <button className="icon-btn mobile-only menu-btn">
-              <Menu size={24} />
+            {/* Mobile Hamburger Toggle */}
+            <button
+              className="mobile-hamburger-btn mobile-only"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label="Toggle Menu"
+            >
+              {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
             </button>
           </div>
         </div>
-      </header>
-      
-      {/* Decorative Background Elements */}
-      <div className="ambient-background">
-        <div className="ambient-blob blob-1"></div>
-        <div className="ambient-blob blob-2"></div>
-      </div>
 
-      <main className="customer-main">
+        {/* Mobile Navigation Drawer */}
+        {mobileMenuOpen && (
+          <div className="mobile-drawer animate-fade-in">
+            <form className="mobile-search-form" onSubmit={handleSearchSubmit}>
+              <Search size={16} />
+              <input
+                type="text"
+                placeholder="Cari konser, artis favorit..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              <button type="submit" className="btn btn-primary btn-sm">
+                Cari
+              </button>
+            </form>
+
+            <nav className="mobile-nav-list">
+              <Link to="/" onClick={() => setMobileMenuOpen(false)}>
+                Home
+              </Link>
+              <Link to="/events" onClick={() => setMobileMenuOpen(false)}>
+                Explore Events
+              </Link>
+              <Link to="/categories" onClick={() => setMobileMenuOpen(false)}>
+                Categories
+              </Link>
+              <Link to="/tickets" onClick={() => setMobileMenuOpen(false)}>
+                My Tickets ({activeTicketCount})
+              </Link>
+              {user ? (
+                <>
+                  <Link to="/dashboard" onClick={() => setMobileMenuOpen(false)}>
+                    Dashboard
+                  </Link>
+                  <Link to="/orders" onClick={() => setMobileMenuOpen(false)}>
+                    Riwayat Transaksi
+                  </Link>
+                  <Link to="/profile" onClick={() => setMobileMenuOpen(false)}>
+                    Profil
+                  </Link>
+                  {user.role === 'ADMIN' && (
+                    <Link to="/admin" onClick={() => setMobileMenuOpen(false)}>
+                      Admin Portal
+                    </Link>
+                  )}
+                  <button onClick={handleLogout} className="mobile-logout-btn">
+                    <LogOut size={16} /> Keluar Akun
+                  </button>
+                </>
+              ) : (
+                <div className="mobile-auth-actions">
+                  <Link to="/login" className="btn btn-secondary" onClick={() => setMobileMenuOpen(false)}>
+                    Masuk
+                  </Link>
+                  <Link to="/register" className="btn btn-accent" onClick={() => setMobileMenuOpen(false)}>
+                    Daftar Akun
+                  </Link>
+                </div>
+              )}
+            </nav>
+          </div>
+        )}
+      </header>
+
+      {/* Main Page Body */}
+      <main className="artatix-main-content">
         <Outlet />
       </main>
 
-      {isRegionsOpen && <RegionsModal onClose={() => setIsRegionsOpen(false)} />}
-      
-      <footer className="customer-footer">
-        <div className="footer-glass-overlay"></div>
-        <div className="footer-top">
-          <div className="footer-grid">
+      {/* Mobile Sticky Bottom Navigation Bar */}
+      <div className="artatix-mobile-bottom-bar mobile-only">
+        <Link to="/" className={`bottom-bar-item ${location.pathname === '/' ? 'active' : ''}`}>
+          <Compass size={20} />
+          <span>Home</span>
+        </Link>
+        <Link to="/events" className={`bottom-bar-item ${location.pathname === '/events' ? 'active' : ''}`}>
+          <Calendar size={20} />
+          <span>Events</span>
+        </Link>
+        <Link to="/tickets" className={`bottom-bar-item ${location.pathname === '/tickets' ? 'active' : ''}`}>
+          <div className="bottom-ticket-icon">
+            <Ticket size={20} />
+            {activeTicketCount > 0 && <span className="dot-badge">{activeTicketCount}</span>}
+          </div>
+          <span>Tickets</span>
+        </Link>
+        <Link to={user ? "/dashboard" : "/login"} className={`bottom-bar-item ${location.pathname === '/dashboard' || location.pathname === '/login' ? 'active' : ''}`}>
+          <User size={20} />
+          <span>{user ? 'Akun' : 'Masuk'}</span>
+        </Link>
+      </div>
+
+      {/* Professional Artatix Footer */}
+      <footer className="artatix-footer">
+        {/* Newsletter Subscription Strip */}
+        <div className="footer-newsletter-banner">
+          <div className="newsletter-inner">
+            <div className="newsletter-text">
+              <span className="newsletter-badge">NEWSLETTER PRESALE</span>
+              <h3>Jangan Ketinggalan Tiket Konser Idamanmu</h3>
+              <p>Dapatkan jadwal konser terbaru, akses early presale, dan promo tiket eksklusif langsung di email Anda.</p>
+            </div>
+            <form className="newsletter-form-box" onSubmit={handleNewsletterSubmit}>
+              <div className="newsletter-input-group">
+                <Mail size={18} className="input-icon" />
+                <input
+                  type="email"
+                  required
+                  placeholder="Masukkan alamat email Anda..."
+                  value={newsletterEmail}
+                  onChange={(e) => setNewsletterEmail(e.target.value)}
+                />
+                <button type="submit" className="btn btn-accent">
+                  Langganan
+                </button>
+              </div>
+              {newsletterSubscribed && (
+                <div className="newsletter-success-toast">
+                  <CheckCircle2 size={16} /> Terima kasih! Anda telah terdaftar dalam info presale Artatix.
+                </div>
+              )}
+            </form>
+          </div>
+        </div>
+
+        {/* Main Footer Links */}
+        <div className="footer-main-container">
+          <div className="footer-columns-grid">
+            {/* Col 1: Brand & Mission */}
             <div className="footer-col brand-col">
-              <Link to="/" className="brand-logo mb-4" style={{ display: 'flex' }}>
-                <span className="kios">TixY</span>
+              <Link to="/" className="footer-brand">
+                <span className="brand-symbol small">
+                  <span className="symbol-star">★</span>
+                </span>
+                <span className="brand-name">ARTATIX</span>
               </Link>
-              <p className="footer-desc">Platform pemesanan tiket event, konser, dan atraksi paling eksklusif di Indonesia. Temukan pengalaman tak terlupakan Anda di sini.</p>
-              <div className="social-links mt-6">
-                <a href="#" className="social-icon" aria-label="Instagram">
-                  <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.04c-5.5 0-10 4.48-10 10.02 0 5 3.66 9.15 8.44 9.9v-7H7.9v-2.9h2.54V9.85c0-2.51 1.49-3.89 3.78-3.89 1.09 0 2.23.19 2.23.19v2.47h-1.26c-1.24 0-1.63.77-1.63 1.56v1.88h2.78l-.45 2.9h-2.33v7a10 10 0 0 0 8.44-9.9c0-5.54-4.5-10.02-10-10.02Z"/></svg>
+              <p className="brand-tagline">
+                Platform ticketing konser musik dan festival resmi #1 di Indonesia. Menyajikan pengalaman pembelian tiket yang aman, terpercaya, dan bebas calo.
+              </p>
+              <div className="verified-badge-pill">
+                <ShieldCheck size={16} color="#10b981" />
+                <span>100% Authorized Ticket Partner</span>
+              </div>
+              <div className="social-media-links">
+                <a href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
                 </a>
-                <a href="#" className="social-icon" aria-label="Twitter">
-                  <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M22.46 6c-.77.35-1.6.58-2.46.69a4.3 4.3 0 0 0 1.88-2.38 8.6 8.6 0 0 1-2.72 1.04 4.28 4.28 0 0 0-7.29 3.9A12.14 12.14 0 0 1 3 4.88a4.28 4.28 0 0 0 1.32 5.71 4.25 4.25 0 0 1-1.94-.53v.05a4.28 4.28 0 0 0 3.43 4.2 4.28 4.28 0 0 1-1.93.07 4.29 4.29 0 0 0 4 2.98 8.6 8.6 0 0 1-5.32 1.83c-.34 0-.68-.02-1.02-.06A12.1 12.1 0 0 0 12 21.5c8.38 0 12.96-6.95 12.96-12.96 0-.2 0-.4-.01-.6A9.28 9.28 0 0 0 24 4.56a9.07 9.07 0 0 1-2.54.7Z"/></svg>
+                <a href="https://twitter.com" target="_blank" rel="noreferrer" aria-label="Twitter">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"/></svg>
                 </a>
-                <a href="#" className="social-icon" aria-label="LinkedIn">
-                  <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.22.41.56.22.96.48 1.36.88.4.4.66.8.88 1.36.16.42.36 1.05.41 2.22.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.22-.22.56-.48.96-.88 1.36-.4.4-.8.66-1.36.88-.42.16-1.05.36-2.22.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.22-.41-.56-.22-.96-.48-1.36-.88-.4-.4-.66-.8-.88-1.36-.16-.42-.36-1.05-.41-2.22-.06-1.27-.07-1.65-.07-4.85s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.22.22-.56.48-.96.88-1.36.4-.4.8-.66 1.36-.88.42-.16 1.05-.36 2.22-.41 1.27-.06 1.65-.07 4.85-.07M12 0C8.74 0 8.33.01 7.05.07c-1.27.06-2.14.26-2.9.56a5.88 5.88 0 0 0-2.12 1.38A5.88 5.88 0 0 0 .63 4.15C.33 4.9.13 5.78.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.06 1.27.26 2.14.56 2.9a5.88 5.88 0 0 0 1.38 2.12 5.88 5.88 0 0 0 2.12 1.38c.76.3 1.63.5 2.9.56C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c1.27-.06 2.14-.26 2.9-.56a5.88 5.88 0 0 0 2.12-1.38 5.88 5.88 0 0 0 1.38-2.12c.3-.76.5-1.63.56-2.9.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.06-1.27-.26-2.14-.56-2.9a5.88 5.88 0 0 0-1.38-2.12A5.88 5.88 0 0 0 19.85.63c-.76-.3-1.63-.5-2.9-.56C15.67.01 15.26 0 12 0zm0 5.84A6.16 6.16 0 1 0 18.16 12 6.16 6.16 0 0 0 12 5.84zm0 10.16A4 4 0 1 1 16 12a4 4 0 0 1-4 4zm5.8-9.26a1.44 1.44 0 1 1 0-2.88 1.44 1.44 0 0 1 0 2.88z"/></svg>
+                <a href="https://youtube.com" target="_blank" rel="noreferrer" aria-label="Youtube">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17"/><polygon points="10 15 15 12 10 9 10 15"/></svg>
                 </a>
               </div>
             </div>
-            
+
+            {/* Col 2: Kategori Konser */}
             <div className="footer-col">
-              <h3 className="footer-heading">Jelajahi</h3>
-              <ul className="footer-links">
-                <li><Link to="/events"><span>Semua Event</span></Link></li>
-                <li><Link to="/atraksi"><span>Atraksi & Hiburan</span></Link></li>
-                <li><Link to="/promo"><span>Promo Eksklusif</span> <span className="badge badge-warning ml-2 text-xs py-0.5 px-1.5">Baru</span></Link></li>
-                <li><Link to="/pricing"><span>Harga Layanan</span></Link></li>
+              <h4 className="footer-heading">Kategori Konser</h4>
+              <ul className="footer-menu">
+                <li><Link to="/events?category=Music+Festival">Music Festival</Link></li>
+                <li><Link to="/events?category=Concert">International Concert</Link></li>
+                <li><Link to="/events?category=K-Pop">K-Pop World Tour</Link></li>
+                <li><Link to="/events?category=Pop+Music">Pop Music Showcase</Link></li>
+                <li><Link to="/events?category=Rock">Rock & Metal Open Air</Link></li>
+                <li><Link to="/events?category=Jazz">Jazz & Soul Festival</Link></li>
+                <li><Link to="/events?category=EDM">EDM & Rave Party</Link></li>
               </ul>
             </div>
-            
+
+            {/* Col 3: Layanan Pelanggan */}
             <div className="footer-col">
-              <h3 className="footer-heading">Bantuan</h3>
-              <ul className="footer-links">
-                <li><Link to="/faq"><span>Pusat Bantuan (FAQ)</span></Link></li>
-                <li><Link to="/contact"><span>Hubungi Kami</span></Link></li>
-                <li><Link to="/terms"><span>Syarat & Ketentuan</span></Link></li>
-                <li><Link to="/privacy"><span>Kebijakan Privasi</span></Link></li>
+              <h4 className="footer-heading">Layanan Pelanggan</h4>
+              <ul className="footer-menu">
+                <li><Link to="/tickets">Cek Status E-Ticket</Link></li>
+                <li><a href="/#how-it-works">Cara Pembelian Tiket</a></li>
+                <li><a href="/#why-us">Garansi Tiket Asli</a></li>
+                <li><a href="/#faq">Pusat Bantuan & FAQ</a></li>
+                <li><Link to="/orders">Riwayat Transaksi</Link></li>
+                <li><a href="/#refund">Kebijakan Pembatalan</a></li>
               </ul>
             </div>
-            
-            <div className="footer-col">
-              <h3 className="footer-heading">Newsletter</h3>
-              <p className="footer-desc">Dapatkan akses prioritas ke event terbaik.</p>
-              <div className="newsletter-form mt-4">
-                <div className="input-group glass">
-                  <input type="email" placeholder="Alamat email Anda" className="newsletter-input" />
-                  <button className="btn btn-primary newsletter-btn">Kirim</button>
+
+            {/* Col 4: Pembayaran & Legal */}
+            <div className="footer-col payment-col">
+              <h4 className="footer-heading">Metode Pembayaran Resmi</h4>
+              <p className="payment-intro">Didukung oleh payment gateway berlisensi Bank Indonesia (Midtrans Snap):</p>
+              <div className="payment-icons-grid">
+                <span className="pay-chip">BCA VA</span>
+                <span className="pay-chip">Mandiri VA</span>
+                <span className="pay-chip">BNI VA</span>
+                <span className="pay-chip">BRI VA</span>
+                <span className="pay-chip">Permata</span>
+                <span className="pay-chip highlight-qris">QRIS</span>
+                <span className="pay-chip">GoPay</span>
+                <span className="pay-chip">ShopeePay</span>
+                <span className="pay-chip">Visa / Master</span>
+              </div>
+              <div className="support-contact">
+                <div className="support-item">
+                  <Mail size={15} /> support@artatix.co.id
+                </div>
+                <div className="support-item">
+                  <Phone size={15} /> +62 21 8062 9000 (WhatsApp 24/7)
                 </div>
               </div>
             </div>
           </div>
-        </div>
-        
-        <div className="footer-divider"></div>
-        
-        <div className="footer-bottom">
-          <p>&copy; 2026 TixY. Hak Cipta Dilindungi.</p>
-          <div className="footer-bottom-links">
-            <a href="#">Privasi</a>
-            <span className="dot-sep">•</span>
-            <a href="#">Ketentuan</a>
+
+          <div className="footer-bottom-bar">
+            <div className="copyright-text">
+              &copy; {new Date().getFullYear()} ARTATIX Indonesia (PT Artatix Solusi Digital). Seluruh Hak Cipta Dilindungi.
+            </div>
+            <div className="footer-legal-links">
+              <a href="#">Syarat & Ketentuan</a>
+              <span className="sep">&bull;</span>
+              <a href="#">Kebijakan Privasi</a>
+              <span className="sep">&bull;</span>
+              <a href="#">Panduan Promotor</a>
+            </div>
           </div>
         </div>
       </footer>
     </div>
   );
 }
-
+export default CustomerLayout;

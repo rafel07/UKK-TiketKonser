@@ -104,20 +104,42 @@ export function StaffCheckinPage() {
         });
       }
     } catch (err: any) {
-      // Fallback ke local mock validator jika offline
-      const local = MOCK_TICKETS_DB[token];
-      if (local) {
-        if (local.orderStatus !== 'PAID') {
-          setErrorMsg('Validasi Gagal: Pembayaran tiket belum berstatus PAID.');
-        } else if (local.status === 'CHECKED_IN') {
-          setErrorMsg('Validasi Gagal: Tiket ini SUDAH CHECKED-IN sebelumnya. Jangan izinkan masuk kembali.');
-        } else {
-          setValidatedTicket({ ...local });
+      // Fallback ke local mock validator atau TicketStore jika offline
+      import('../../services/ticketStore').then(({ TicketStore }) => {
+        const storeTicket = TicketStore.getETickets().find(t => t.qrToken === token || token.includes(t.ticketCode));
+        if (storeTicket) {
+          if (storeTicket.status === 'USED') {
+            setErrorMsg('Validasi Gagal: Tiket ini SUDAH CHECKED-IN sebelumnya. Jangan izinkan masuk kembali.');
+          } else {
+            setValidatedTicket({
+              id: storeTicket.id,
+              ticketCode: storeTicket.ticketCode,
+              name: storeTicket.holderName,
+              ticketType: storeTicket.categoryName,
+              seatZone: storeTicket.seatOrZone,
+              gate: storeTicket.gateEntrance,
+              orderStatus: 'PAID',
+              status: 'ACTIVE',
+              wristbandIssued: false,
+            });
+          }
+          return;
         }
-      } else {
-        const msg = err.response?.data?.message || 'QR Token tidak valid atau tidak ditemukan di sistem!';
-        setErrorMsg(msg);
-      }
+
+        const local = MOCK_TICKETS_DB[token];
+        if (local) {
+          if (local.orderStatus !== 'PAID') {
+            setErrorMsg('Validasi Gagal: Pembayaran tiket belum berstatus PAID.');
+          } else if (local.status === 'CHECKED_IN') {
+            setErrorMsg('Validasi Gagal: Tiket ini SUDAH CHECKED-IN sebelumnya. Jangan izinkan masuk kembali.');
+          } else {
+            setValidatedTicket({ ...local });
+          }
+        } else {
+          const msg = err.response?.data?.message || 'QR Token tidak valid atau tidak ditemukan di sistem!';
+          setErrorMsg(msg);
+        }
+      });
     } finally {
       setLoading(false);
     }
