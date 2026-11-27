@@ -1,27 +1,72 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { AlertCircle, Sparkles } from 'lucide-react';
+import { animate, stagger } from 'animejs';
+import { LiveTimerWidget } from '../../components/Animated/LiveTimerWidget';
+import { FloatingOrbs } from '../../components/Animated/FloatingOrbs';
+import { validateRegisterForm, getPasswordStrength, type FieldErrors } from '../../utils/validators';
 import './Auth.css';
 
 export function Register() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { register } = useAuth();
+
+  const queryParams = new URLSearchParams(location.search);
+  const redirectParam = queryParams.get('redirect');
+  const safeRedirect = redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')
+    ? redirectParam
+    : '/dashboard';
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const passwordStrength = getPasswordStrength(password);
+
+  useEffect(() => {
+    // Anime.js Staggered Entrance
+    animate('.auth-card', {
+      opacity: [0, 1],
+      translateY: [24, 0],
+      scale: [0.97, 1],
+      duration: 750,
+      ease: 'outBack(1.3)',
+    });
+
+    animate('.auth-header, .auth-form .form-group, .auth-form button, .auth-card p', {
+      opacity: [0, 1],
+      translateY: [14, 0],
+      delay: stagger(80, { start: 150 }),
+      duration: 600,
+      ease: 'outQuad',
+    });
+  }, []);
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+
+    const errors = validateRegisterForm(name, email, password);
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      animate('.auth-card', {
+        translateX: [-8, 8, -5, 5, 0],
+        duration: 400,
+        ease: 'outQuad',
+      });
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
-      await register(name, email, password);
-      navigate('/dashboard', { replace: true });
+      await register(name.trim(), email.trim(), password);
+      navigate(safeRedirect, { replace: true });
     } catch (err: any) {
       setErrorMsg(err.message || 'Registrasi gagal. Silakan coba kembali.');
     } finally {
@@ -31,17 +76,15 @@ export function Register() {
 
   return (
     <div className="auth-container">
-      <div className="auth-split-image" style={{ background: 'linear-gradient(135deg, rgba(10, 25, 47, 0.94) 0%, rgba(30, 58, 138, 0.88) 100%), url("https://images.unsplash.com/photo-1470229722913-7c092db62220?q=80&w=1600&auto=format&fit=crop")', backgroundSize: 'cover', backgroundPosition: 'center' }}>
-        <Link to="/" className="artatix-brand" style={{ textDecoration: 'none' }}>
-          <div className="brand-symbol" style={{ width: 44, height: 44, background: 'var(--yellow-400)' }}>
-            <span className="symbol-star" style={{ color: '#0f172a', fontSize: '1.4rem' }}>★</span>
-          </div>
-          <div className="brand-text-wrap">
-            <span className="brand-title" style={{ color: '#ffffff', fontSize: '1.8rem' }}>ARTATIX</span>
-            <span className="brand-subtitle" style={{ color: 'var(--yellow-400)' }}>PREMIUM TICKETING</span>
-          </div>
+      <div className="auth-split-image" style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(135deg, rgba(10, 25, 47, 0.94) 0%, rgba(30, 58, 138, 0.88) 100%), url("https://images.unsplash.com/photo-1470229722913-7c092db62220?q=80&w=1600&auto=format&fit=crop")', backgroundSize: 'cover', backgroundPosition: 'center' }}>
+        <FloatingOrbs />
+        <Link to="/" className="concertix-brand" style={{ position: 'relative', zIndex: 2, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 12 }}>
+          <img src="/concertix-icon.png" alt="CONCERTIX" style={{ height: 42, width: 'auto', objectFit: 'contain', display: 'block' }} />
+          <span style={{ fontSize: '1.75rem', fontWeight: 900, letterSpacing: '-0.02em', color: '#ffffff' }}>
+            CONCERT<span style={{ color: '#38bdf8' }}>IX</span>
+          </span>
         </Link>
-        <div className="auth-quote">
+        <div className="auth-quote" style={{ position: 'relative', zIndex: 2 }}>
           <span className="badge badge-yellow" style={{ marginBottom: 12, display: 'inline-flex' }}>
             <Sparkles size={12} /> PROMO MEMBER BARU
           </span>
@@ -49,25 +92,25 @@ export function Register() {
             Dapatkan Voucher Diskon Rp 100.000.
           </h1>
           <p style={{ fontSize: '1.05rem', color: '#cbd5e1', lineHeight: 1.6, maxWidth: 480 }}>
-            Bergabunglah dengan ratusan ribu penonton konser di Artatix. Nikmati kemudahan pembelian tiket, verifikasi instan, dan tiket bergaransi 100% resmi.
+            Bergabunglah dengan ratusan ribu penonton konser di Concertix. Nikmati kemudahan pembelian tiket, verifikasi instan, dan tiket bergaransi 100% resmi.
           </p>
+
+          <LiveTimerWidget
+            title="BONUS VOUCHER REGISTRASI"
+            subtitle="Klaim voucher member baru berakhir dalam:"
+            initialSeconds={10800}
+          />
         </div>
       </div>
       
       <div className="auth-form-wrapper">
         <div className="auth-card" style={{ background: '#ffffff', borderRadius: 24, boxShadow: 'var(--shadow-xl)', border: '1px solid var(--border-light)' }}>
-          <Link to="/" className="artatix-brand mobile-brand" style={{ marginBottom: '1.5rem', display: 'flex' }}>
-            <div className="brand-symbol">
-              <span className="symbol-star">★</span>
-            </div>
-            <div className="brand-text-wrap">
-              <span className="brand-title">ARTATIX</span>
-              <span className="brand-subtitle">TICKETING</span>
-            </div>
+          <Link to="/" className="concertix-brand mobile-brand" style={{ marginBottom: '1.5rem', alignItems: 'center' }}>
+            <img src="/concertix-logo.png" alt="CONCERTIX" style={{ height: 34, width: 'auto', objectFit: 'contain' }} />
           </Link>
 
           <div className="auth-header">
-            <h2 style={{ fontSize: '1.85rem', fontWeight: 900, color: 'var(--text-main)' }}>Buat Akun Artatix</h2>
+            <h2 style={{ fontSize: '1.85rem', fontWeight: 900, color: 'var(--text-main)' }}>Buat Akun Concertix</h2>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: 4 }}>
               Daftar gratis untuk mulai membeli tiket konser dan festival favorit
             </p>
@@ -91,7 +134,7 @@ export function Register() {
             </div>
           )}
 
-          <form className="auth-form" onSubmit={handleRegister}>
+          <form className="auth-form" onSubmit={handleRegister} noValidate>
             <div className="form-group" style={{ marginBottom: 16 }}>
               <label className="form-label">Nama Lengkap (Sesuai KTP)</label>
               <input
@@ -99,9 +142,17 @@ export function Register() {
                 className="form-control"
                 placeholder="Masukkan nama lengkap"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (fieldErrors.name) setFieldErrors((p) => ({ ...p, name: undefined }));
+                }}
+                style={fieldErrors.name ? { borderColor: '#ef4444' } : undefined}
               />
+              {fieldErrors.name && (
+                <span style={{ display: 'block', color: '#ef4444', fontSize: '0.78rem', fontWeight: 600, marginTop: 4 }}>
+                  {fieldErrors.name}
+                </span>
+              )}
             </div>
 
             <div className="form-group" style={{ marginBottom: 16 }}>
@@ -111,9 +162,17 @@ export function Register() {
                 className="form-control"
                 placeholder="nama@email.com"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }));
+                }}
+                style={fieldErrors.email ? { borderColor: '#ef4444' } : undefined}
               />
+              {fieldErrors.email && (
+                <span style={{ display: 'block', color: '#ef4444', fontSize: '0.78rem', fontWeight: 600, marginTop: 4 }}>
+                  {fieldErrors.email}
+                </span>
+              )}
             </div>
 
             <div className="form-group" style={{ marginBottom: 20 }}>
@@ -123,9 +182,37 @@ export function Register() {
                 className="form-control"
                 placeholder="Minimal 6 karakter"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
+                }}
+                style={fieldErrors.password ? { borderColor: '#ef4444' } : undefined}
               />
+              {password && (
+                <div style={{ marginTop: 8 }}>
+                  <div style={{ display: 'flex', gap: 4, height: 4, marginBottom: 4 }}>
+                    {[1, 2, 3].map((lvl) => (
+                      <div
+                        key={lvl}
+                        style={{
+                          flex: 1,
+                          borderRadius: 4,
+                          background: passwordStrength.score >= lvl ? passwordStrength.color : '#e2e8f0',
+                          transition: 'background 0.25s ease',
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <span style={{ fontSize: '0.74rem', fontWeight: 700, color: passwordStrength.color }}>
+                    Kekuatan Password: {passwordStrength.label}
+                  </span>
+                </div>
+              )}
+              {fieldErrors.password && (
+                <span style={{ display: 'block', color: '#ef4444', fontSize: '0.78rem', fontWeight: 600, marginTop: 4 }}>
+                  {fieldErrors.password}
+                </span>
+              )}
             </div>
             
             <button
@@ -139,7 +226,7 @@ export function Register() {
           </form>
 
           <p style={{ textAlign: 'center', marginTop: 14, fontSize: '0.9rem', color: 'var(--text-body)' }}>
-            Sudah memiliki akun? <Link to="/login" style={{ color: 'var(--blue-700)', fontWeight: 800 }}>Masuk di sini</Link>
+            Sudah memiliki akun? <Link to={redirectParam ? `/login?redirect=${encodeURIComponent(redirectParam)}` : '/login'} style={{ color: 'var(--blue-700)', fontWeight: 800 }}>Masuk di sini</Link>
           </p>
         </div>
       </div>

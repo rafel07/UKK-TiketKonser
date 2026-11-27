@@ -1,9 +1,7 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   ShieldCheck,
-  CheckCircle2,
-  Clock,
   Copy,
   AlertCircle,
   QrCode,
@@ -13,10 +11,15 @@ import {
   RefreshCw,
   ExternalLink
 } from 'lucide-react';
+import gsap from 'gsap';
 import './Payment.css';
 import { TicketStore } from '../../services/ticketStore';
 import type { OrderRecord, ETicket } from '../../services/ticketStore';
 import { formatIDR } from '../../services/eventData';
+import { Countdown } from '../../components/shared/Countdown';
+import { StatusBadge } from '../../components/shared/StatusBadge';
+import { UI_LABELS } from '../../theme/tokens';
+import { prefersReducedMotion } from '../../theme/motion';
 
 export function PaymentPage() {
   const { orderId } = useParams<{ orderId: string }>();
@@ -31,22 +34,52 @@ export function PaymentPage() {
   const [isVerifying, setIsVerifying] = useState(false);
   const [verificationError, setVerificationError] = useState<string | null>(null);
   const [generatedTickets, setGeneratedTickets] = useState<ETicket[]>([]);
-  const [timeLeft, setTimeLeft] = useState(15 * 60); // 15 minutes in seconds
+  const [isExpired, setIsExpired] = useState(false);
+  const checkPathRef = useRef<SVGPathElement | null>(null);
 
-  // Countdown timer
+  // Auto-polling status every 5 seconds while order is PENDING and not expired
   useEffect(() => {
-    if (!order || order.paymentStatus === 'VERIFIED') return;
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          return 0;
+    if (!order || order.paymentStatus === 'VERIFIED' || isExpired) return;
+    const poll = setInterval(async () => {
+      try {
+        const res = await fetch(`http://localhost:3000/api/orders/${order.id}`, {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem('tixy_token') || ''}`,
+          },
+        });
+        const json = await res.json();
+        const status = json?.data?.status;
+        if (status === 'paid' || status === 'PAID') {
+          const completed = TicketStore.verifyAndCompleteOrder(order.id, order.transactionId);
+          if (completed.success && completed.order) {
+            setOrder(completed.order);
+            setGeneratedTickets(completed.tickets);
+          }
+        } else if (status === 'expired' || status === 'EXPIRED') {
+          setIsExpired(true);
         }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [order]);
+      } catch {
+        // Silent fallback when backend offline
+      }
+    }, UI_LABELS.pollIntervalMs);
+    return () => clearInterval(poll);
+  }, [order, isExpired]);
+
+  // SVG Stroke draw animation on success
+  useEffect(() => {
+    if (!order || (order.paymentStatus !== 'VERIFIED' && order.orderStatus !== 'COMPLETED')) return;
+    if (!checkPathRef.current || prefersReducedMotion()) return;
+    const path = checkPathRef.current;
+    const len = path.getTotalLength();
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        path,
+        { strokeDasharray: len, strokeDashoffset: len },
+        { strokeDashoffset: 0, duration: 0.65, ease: 'power3.out' }
+      );
+    });
+    return () => ctx.revert();
+  }, [order?.paymentStatus, order?.orderStatus]);
 
   // If already paid, load tickets
   useEffect(() => {
@@ -57,12 +90,6 @@ export function PaymentPage() {
       setGeneratedTickets(tickets);
     }
   }, [order]);
-
-  const formatTimer = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  };
 
   // Virtual Account number generator based on order
   const virtualAccountNumber = useMemo(() => {
@@ -146,7 +173,7 @@ export function PaymentPage() {
 
   if (!order) {
     return (
-      <div className="artatix-payment-page">
+      <div className="concertix-payment-page">
         <div className="payment-container" style={{ textAlign: 'center', padding: '4rem 1rem' }}>
           <AlertCircle size={48} color="#ef4444" style={{ margin: '0 auto 1rem' }} />
           <h2>Order Tidak Ditemukan</h2>
@@ -160,14 +187,19 @@ export function PaymentPage() {
   // SUCCESS SCREEN: When order is verified and completed
   if (order.paymentStatus === 'VERIFIED' || order.orderStatus === 'COMPLETED') {
     return (
-      <div className="artatix-payment-page animate-fade-in">
+      <div className="concertix-payment-page animate-fade-in">
         <div className="payment-container success-container">
-          <div className="artatix-card success-card">
+          <div className="concertix-card success-card">
             <div className="success-icon-badge">
-              <CheckCircle2 size={48} color="#10b981" />
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10" strokeOpacity="0.25" />
+                <path ref={checkPathRef} d="M8 12.5l2.8 2.8L16.5 9" />
+              </svg>
             </div>
 
-            <span className="badge badge-green" style={{ marginBottom: 8 }}>PEMBAYARAN TERVERIFIKASI</span>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
+              <StatusBadge variant="paid" label="PEMBAYARAN TERVERIFIKASI" />
+            </div>
             <h1 className="success-title">Pembayaran Berhasil!</h1>
             <p className="success-desc">
               Transaksi Anda telah berhasil diverifikasi oleh Midtrans. E-Ticket resmi konser telah terbit dan siap digunakan.
@@ -242,18 +274,44 @@ export function PaymentPage() {
     );
   }
 
+  // EXPIRED SCREEN: When 15-minute hold expires
+  if (isExpired) {
+    return (
+      <div className="concertix-payment-page animate-fade-in">
+        <div className="payment-container" style={{ textAlign: 'center', padding: '4rem 1rem', maxWidth: 520, margin: '0 auto' }}>
+          <AlertCircle size={52} color="#ef4444" style={{ margin: '0 auto 1rem' }} />
+          <div style={{ marginBottom: 10 }}>
+            <StatusBadge variant="expired" />
+          </div>
+          <h2 style={{ fontWeight: 900, marginBottom: 8 }}>Batas Waktu Pembayaran Habis</h2>
+          <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem', lineHeight: 1.6 }}>
+            Pesanan <strong>{order.orderCode}</strong> telah melewati batas waktu 15 menit dan stok tiket telah dilepas kembali.
+          </p>
+          <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <Link to={`/events/${order.eventId}`} className="btn btn-primary" style={{ minHeight: 44 }}>
+              Coba Lagi
+            </Link>
+            <Link to="/events" className="btn btn-secondary" style={{ minHeight: 44 }}>
+              Pilih Konser Lain
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // PENDING PAYMENT SCREEN
   return (
-    <div className="artatix-payment-page animate-fade-in">
+    <div className="concertix-payment-page animate-fade-in">
       <div className="payment-container">
         {/* Countdown Header */}
-        <div className="payment-timer-card artatix-card">
+        <div className="payment-timer-card concertix-card">
           <div className="timer-left">
-            <Clock size={22} className="timer-icon" />
-            <div>
-              <span className="timer-label">Selesaikan Pembayaran Dalam:</span>
-              <div className="timer-countdown">{formatTimer(timeLeft)}</div>
-            </div>
+            <Countdown
+              initialSeconds={15 * 60}
+              label="Selesaikan Pembayaran Dalam"
+              onExpire={() => setIsExpired(true)}
+            />
           </div>
           <div className="timer-right">
             <span className="order-id-label">KODE PESANAN:</span>
@@ -264,7 +322,7 @@ export function PaymentPage() {
         <div className="payment-columns-grid">
           {/* Left Column: Payment Details & Instructions */}
           <div className="payment-main-col">
-            <div className="artatix-card payment-instructions-card">
+            <div className="concertix-card payment-instructions-card">
               <div className="payment-method-header">
                 <div className="method-icon-box">
                   {order.paymentMethod.includes('QRIS') ? <QrCode size={24} /> : <Building2 size={24} />}
@@ -285,7 +343,7 @@ export function PaymentPage() {
 
                   <div className="qris-qr-wrapper">
                     <img
-                      src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=ARTATIX_MIDTRANS_${order.orderCode}_${order.totalAmount}`}
+                      src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=CONCERTIX_MIDTRANS_${order.orderCode}_${order.totalAmount}`}
                       alt="QRIS Code"
                       className="qris-img"
                     />
@@ -348,7 +406,7 @@ export function PaymentPage() {
                   <button
                     className="btn btn-primary btn-lg check-status-btn"
                     onClick={() => handleVerifyPayment()}
-                    disabled={isVerifying}
+                    disabled={isVerifying || isExpired}
                   >
                     <RefreshCw size={18} className={isVerifying ? 'spinning' : ''} />
                     <span>{isVerifying ? 'Memverifikasi Pembayaran...' : 'Saya Sudah Bayar (Cek Status)'}</span>
@@ -357,6 +415,7 @@ export function PaymentPage() {
                   <button
                     className="btn btn-accent btn-lg snap-popup-btn"
                     onClick={launchMidtransSnap}
+                    disabled={isExpired}
                   >
                     <CreditCard size={18} />
                     <span>Buka Midtrans Snap Payment</span>
@@ -383,7 +442,7 @@ export function PaymentPage() {
                   </div>
                   <div className="guide-step">
                     <span className="num">3</span>
-                    <p>Pastikan nama penerima tertulis <strong>ARTATIX TIKET KONSER</strong> dan nominal tepat <strong>{formatIDR(order.totalAmount)}</strong>.</p>
+                    <p>Pastikan nama penerima tertulis <strong>CONCERTIX TIKET KONSER</strong> dan nominal tepat <strong>{formatIDR(order.totalAmount)}</strong>.</p>
                   </div>
                   <div className="guide-step">
                     <span className="num">4</span>
@@ -396,7 +455,7 @@ export function PaymentPage() {
 
           {/* Right Column: Order Summary Info */}
           <div className="payment-side-col">
-            <div className="artatix-card order-summary-side-card">
+            <div className="concertix-card order-summary-side-card">
               <div className="side-header">
                 <Ticket size={20} color="var(--blue-700)" />
                 <h3>Ringkasan Pesanan</h3>

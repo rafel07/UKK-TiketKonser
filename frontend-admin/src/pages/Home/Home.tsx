@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Search,
@@ -10,19 +10,31 @@ import {
   ChevronLeft,
   ChevronRight,
   ShieldCheck,
-  Zap,
-  Headphones,
+  CheckCircle2,
+  CreditCard,
+  QrCode,
+  Phone,
   Flame,
   Ticket,
   Music,
   Star
 } from 'lucide-react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import './Home.css';
 import { INITIAL_EVENTS, EVENT_CATEGORIES, CITIES, formatIDR } from '../../services/eventData';
 import type { EventItem } from '../../services/eventData';
+import { ConcertCard } from '../../components/shared/ConcertCard';
+import { FAQAccordion } from '../../components/shared/FAQAccordion';
+import { TrendingSection } from '../../components/shared/TrendingSection';
+import { MOTION_DURATION, MOTION_EASING, MOTION_STAGGER, prefersReducedMotion } from '../../theme/motion';
+
+gsap.registerPlugin(ScrollTrigger);
+
 
 export function Home() {
   const navigate = useNavigate();
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const [currentHeroSlide, setCurrentHeroSlide] = useState(0);
   const [events] = useState<EventItem[]>(INITIAL_EVENTS);
   const [searchKeyword, setSearchKeyword] = useState('');
@@ -58,6 +70,64 @@ export function Home() {
       }
     };
     fetchApiEvents();
+
+    // GSAP + ScrollTrigger Entrance & Scroll Reveal (transform + opacity only)
+    const reduced = prefersReducedMotion();
+    const ctx = gsap.context(() => {
+      if (reduced) {
+        gsap.from('.hero-slide-content', { opacity: 0, duration: 0.2 });
+        return;
+      }
+
+      gsap.from('.hero-slide-item.active .hero-badge-row, .hero-slide-item.active .hero-slide-title, .hero-slide-item.active .hero-slide-desc, .hero-slide-item.active .hero-event-info-bar, .hero-slide-item.active .hero-cta-group', {
+        opacity: 0,
+        y: 24,
+        duration: MOTION_DURATION.base,
+        stagger: MOTION_STAGGER.base,
+        ease: MOTION_EASING.standard,
+      });
+
+      gsap.from('.concertix-event-card', {
+        opacity: 0,
+        y: 26,
+        duration: MOTION_DURATION.base,
+        stagger: MOTION_STAGGER.tight,
+        ease: MOTION_EASING.standard,
+        scrollTrigger: {
+          trigger: '.featured-events-section',
+          start: 'top 85%',
+          once: true,
+        },
+      });
+
+      gsap.from('.step-card', {
+        opacity: 0,
+        y: 24,
+        duration: MOTION_DURATION.base,
+        stagger: MOTION_STAGGER.base,
+        ease: MOTION_EASING.standard,
+        scrollTrigger: {
+          trigger: '.how-it-works-section',
+          start: 'top 85%',
+          once: true,
+        },
+      });
+
+      gsap.from('.faq-reveal-item', {
+        opacity: 0,
+        y: 18,
+        duration: MOTION_DURATION.base,
+        stagger: MOTION_STAGGER.tight,
+        ease: MOTION_EASING.standard,
+        scrollTrigger: {
+          trigger: '#faq',
+          start: 'top 85%',
+          once: true,
+        },
+      });
+    }, rootRef);
+
+    return () => ctx.revert();
   }, []);
 
   const handleHeroNext = () => {
@@ -94,7 +164,7 @@ export function Home() {
   const popularEvents = events.filter((e) => e.isPopular || e.isSellingFast).slice(0, 4);
 
   return (
-    <div className="artatix-home-page">
+    <div ref={rootRef} className="concertix-home-page">
       {/* ====================================================================
           1. HERO SECTION (Spotlight Showcase & Multi-Input Search)
           ==================================================================== */}
@@ -186,7 +256,7 @@ export function Home() {
 
         {/* Floating Multi-Filter Search Bar */}
         <div className="floating-search-container">
-          <form className="artatix-search-card" onSubmit={handleSearchSubmit}>
+          <form className="concertix-search-card" onSubmit={handleSearchSubmit}>
             <div className="search-field keyword-field">
               <label>
                 <Search size={16} className="text-blue" /> Cari Konser atau Artis
@@ -272,6 +342,11 @@ export function Home() {
       </section>
 
       {/* ====================================================================
+          2B. KONSER TRENDING
+          ==================================================================== */}
+      <TrendingSection />
+
+      {/* ====================================================================
           3. FEATURED EVENTS (Konser Unggulan)
           ==================================================================== */}
       <section className="section-container featured-events-section">
@@ -288,69 +363,9 @@ export function Home() {
           </Link>
         </div>
 
-        <div className="artatix-event-cards-grid">
+        <div className="concertix-event-cards-grid">
           {events.filter((e) => e.isFeatured).map((event) => (
-            <div key={event.id} className="artatix-event-card">
-              <Link to={`/events/${event.id}`} className="card-poster-wrapper">
-                <img src={event.posterImage} alt={event.title} className="card-poster-img" />
-                <div className="poster-overlay-gradient"></div>
-
-                {/* Top Badges */}
-                <div className="poster-badges">
-                  <span className="badge badge-yellow">
-                    <Sparkles size={11} /> Featured
-                  </span>
-                  {event.isSellingFast && (
-                    <span className="badge badge-red">
-                      <Flame size={11} /> Selling Fast
-                    </span>
-                  )}
-                </div>
-
-                {/* Date Chip at Corner */}
-                <div className="poster-date-chip">
-                  <span className="chip-day">{event.dayMonth.day}</span>
-                  <span className="chip-month">{event.dayMonth.month}</span>
-                </div>
-              </Link>
-
-              <div className="card-details-body">
-                <div className="card-category-strip">
-                  <span className="cat-name">{event.category}</span>
-                  <span className="dot">&bull;</span>
-                  <span className="genre-name">{event.genre}</span>
-                </div>
-
-                <h3 className="card-event-title">
-                  <Link to={`/events/${event.id}`} title={event.title}>
-                    {event.title}
-                  </Link>
-                </h3>
-
-                <div className="card-artist-lineup">
-                  <Music size={14} className="text-blue" />
-                  <span>{event.artists.map((a) => a.name).join(', ')}</span>
-                </div>
-
-                <div className="card-location-row">
-                  <MapPin size={14} className="text-muted" />
-                  <span className="location-name">{event.venueName || event.location}</span>
-                </div>
-
-                <div className="card-divider"></div>
-
-                <div className="card-footer-pricing">
-                  <div className="price-stack">
-                    <span className="price-label">Mulai dari</span>
-                    <span className="price-value">{formatIDR(event.priceStart)}</span>
-                  </div>
-
-                  <Link to={`/events/${event.id}`} className="btn btn-primary btn-sm card-action-btn">
-                    Beli Tiket <ArrowRight size={15} />
-                  </Link>
-                </div>
-              </div>
-            </div>
+            <ConcertCard key={event.id} event={event} />
           ))}
         </div>
       </section>
@@ -454,80 +469,29 @@ export function Home() {
           <button
             className={`tab-btn ${upcomingFilter === 'selling_fast' ? 'active' : ''}`}
             onClick={() => setUpcomingFilter('selling_fast')}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
           >
-            🔥 Selling Fast
+            <Flame size={14} /> Selling Fast
           </button>
         </div>
 
         {/* Grid of Events */}
-        <div className="artatix-event-cards-grid">
+        <div className="concertix-event-cards-grid">
           {filteredUpcomingEvents.map((event) => (
-            <div key={event.id} className="artatix-event-card">
-              <Link to={`/events/${event.id}`} className="card-poster-wrapper">
-                <img src={event.posterImage} alt={event.title} className="card-poster-img" />
-                <div className="poster-overlay-gradient"></div>
-
-                <div className="poster-badges">
-                  {event.isSellingFast && (
-                    <span className="badge badge-red">
-                      <Flame size={11} /> Menipis
-                    </span>
-                  )}
-                  <span className="badge badge-blue">
-                    {event.category}
-                  </span>
-                </div>
-
-                <div className="poster-date-chip">
-                  <span className="chip-day">{event.dayMonth.day}</span>
-                  <span className="chip-month">{event.dayMonth.month}</span>
-                </div>
-              </Link>
-
-              <div className="card-details-body">
-                <h3 className="card-event-title">
-                  <Link to={`/events/${event.id}`} title={event.title}>
-                    {event.title}
-                  </Link>
-                </h3>
-
-                <div className="card-artist-lineup">
-                  <Music size={14} className="text-blue" />
-                  <span>{event.artists.map((a) => a.name).join(', ')}</span>
-                </div>
-
-                <div className="card-location-row">
-                  <MapPin size={14} className="text-muted" />
-                  <span className="location-name">{event.venueName || event.location}</span>
-                </div>
-
-                <div className="card-divider"></div>
-
-                <div className="card-footer-pricing">
-                  <div className="price-stack">
-                    <span className="price-label">Mulai dari</span>
-                    <span className="price-value">{formatIDR(event.priceStart)}</span>
-                  </div>
-
-                  <Link to={`/events/${event.id}`} className="btn btn-primary btn-sm card-action-btn">
-                    Beli Tiket <ArrowRight size={15} />
-                  </Link>
-                </div>
-              </div>
-            </div>
+            <ConcertCard key={event.id} event={event} />
           ))}
         </div>
       </section>
 
       {/* ====================================================================
-          6. WHY CHOOSE ARTATIX (Keunggulan Platform)
+          6. WHY CHOOSE CONCERTIX (Keunggulan Platform)
           ==================================================================== */}
       <section className="section-container why-us-section" id="why-us">
         <div className="why-us-header text-center">
           <div className="section-pill-tag blue center">
-            <ShieldCheck size={14} /> STANDAR TINGGI ARTATIX
+            <ShieldCheck size={14} /> STANDAR TINGGI CONCERTIX
           </div>
-          <h2 className="section-title">Mengapa Memilih Artatix?</h2>
+          <h2 className="section-title">Mengapa Memilih Concertix?</h2>
           <p className="section-subtitle max-w-2xl mx-auto">
             Kami menghadirkan ekosistem ticketing konser paling aman, transparan, dan nyaman bagi penonton di seluruh Indonesia.
           </p>
@@ -535,32 +499,32 @@ export function Home() {
 
         <div className="why-us-cards-grid">
           <div className="why-card">
-            <div className="why-icon-box blue">
-              <ShieldCheck size={28} />
+            <div className="why-icon-box">
+              <CheckCircle2 size={28} />
             </div>
             <h3>100% Tiket Resmi & Terverifikasi</h3>
             <p>Bermitra langsung dengan promotor konser resmi nasional dan internasional. Dijamin asli dan bebas penipuan calo.</p>
           </div>
 
           <div className="why-card">
-            <div className="why-icon-box yellow">
-              <Zap size={28} />
+            <div className="why-icon-box">
+              <CreditCard size={28} />
             </div>
             <h3>Pembayaran Instan & Aman (Midtrans)</h3>
             <p>Mendukung Virtual Account semua bank (BCA, Mandiri, BNI, BRI), QRIS, GoPay, dan Kartu Kredit dengan enkripsi 256-bit.</p>
           </div>
 
           <div className="why-card">
-            <div className="why-icon-box green">
-              <Ticket size={28} />
+            <div className="why-icon-box">
+              <QrCode size={28} />
             </div>
             <h3>E-Ticket QR Code Anti-Pemalsuan</h3>
             <p>E-Ticket langsung terbit seketika di email dan dashboard Anda dengan token barcode enkripsi dinamis satu kali scan.</p>
           </div>
 
           <div className="why-card">
-            <div className="why-icon-box purple">
-              <Headphones size={28} />
+            <div className="why-icon-box">
+              <Phone size={28} />
             </div>
             <h3>Customer Service Siaga 24/7</h3>
             <p>Tim support kami siap membantu pertanyaan pemesanan tiket, kendala pembayaran, hingga panduan masuk venue konser.</p>
@@ -577,7 +541,7 @@ export function Home() {
             <div className="section-pill-tag yellow center">
               <Sparkles size={14} /> PANDUAN MUDAH
             </div>
-            <h2 className="section-title text-white">Cara Membeli Tiket di Artatix</h2>
+            <h2 className="section-title text-white">Cara Membeli Tiket di Concertix</h2>
             <p className="section-subtitle text-slate-300">
               Hanya butuh 2 menit untuk mengamankan tiket konsermu.
             </p>
@@ -612,6 +576,11 @@ export function Home() {
       </section>
 
       {/* ====================================================================
+          7B. FAQ ACCORDION
+          ==================================================================== */}
+      <FAQAccordion />
+
+      {/* ====================================================================
           8. PROMO VOUCHER BANNER
           ==================================================================== */}
       <section className="section-container promo-banner-section">
@@ -622,7 +591,7 @@ export function Home() {
             <p>Gunakan kode voucher di bawah saat checkout dan nikmati potongan langsung tanpa minimum transaksi tinggi.</p>
             <div className="voucher-code-pill">
               <span>KODE VOUCHER:</span>
-              <strong className="code-text">ARTATIXFIRST</strong>
+              <strong className="code-text">CONCERTIXFIRST</strong>
             </div>
           </div>
           <div className="promo-action-side">

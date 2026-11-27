@@ -1,4 +1,4 @@
-// Artatix Event Data & State Management Service
+// Concertix Event Data & State Management Service
 // Provides high-fidelity event catalog, ticket categories, and storage sync
 
 export interface TicketCategory {
@@ -146,7 +146,7 @@ export const INITIAL_EVENTS: EventItem[] = [
     slug: 'ammarul-vs-jeka-combat-showbiz',
     category: 'Concert',
     genre: 'Showbiz / Pop Rock',
-    organizer: 'Byon Combat & Artatix Entertainment',
+    organizer: 'Byon Combat & Concertix Entertainment',
     isVerifiedOrganizer: true,
     date: '2026-08-29',
     dateFormatted: '29 Agustus 2026',
@@ -291,7 +291,7 @@ export const INITIAL_EVENTS: EventItem[] = [
       'Gunakan shuttle bus Ancol dari pintu gerbang utama.',
       'Tiket festival berdiri dilengkapi nomor antrean (queue number) masuk.'
     ],
-    terms: ['Tiket resmi hanya diterbitkan oleh Artatix.'],
+    terms: ['Tiket resmi hanya diterbitkan oleh Concertix.'],
     isFeatured: false,
     isPopular: true,
     isSellingFast: true,

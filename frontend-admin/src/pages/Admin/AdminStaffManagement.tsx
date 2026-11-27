@@ -368,8 +368,9 @@ export function AdminStaffManagement() {
                 </select>
               </div>
 
-              <div style={{ padding: '10px 14px', borderRadius: 10, background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.25)', fontSize: '0.82rem', color: '#10b981' }}>
-                ✓ Petugas akan mendapatkan otorisasi akses penuh ke scanner check-in untuk event yang dipilih.
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderRadius: 10, background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.25)', fontSize: '0.82rem', color: '#10b981' }}>
+                <Check size={15} style={{ flexShrink: 0 }} />
+                <span>Petugas akan mendapatkan otorisasi akses penuh ke scanner check-in untuk event yang dipilih.</span>
               </div>
 
               <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>

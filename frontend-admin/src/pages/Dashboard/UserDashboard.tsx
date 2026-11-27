@@ -8,12 +8,23 @@ import {
   MapPin,
   Clock,
   CheckCircle2,
-  QrCode
+  QrCode,
+  Star
 } from 'lucide-react';
+import { animate, stagger } from 'animejs';
 import { useAuth } from '../../context/AuthContext';
 import { TicketStore } from '../../services/ticketStore';
 import type { ETicket, OrderRecord } from '../../services/ticketStore';
 import { formatIDR } from '../../services/eventData';
+import { AnimatedCounter } from '../../components/Animated/AnimatedCounter';
+import { DynamicQRToken } from '../../components/Animated/DynamicQRToken';
+import { FloatingOrbs } from '../../components/Animated/FloatingOrbs';
+import { QRModal } from '../../components/shared/QRModal';
+import type { QRTicketData } from '../../components/shared/QRModal';
+import { Countdown } from '../../components/shared/Countdown';
+import { EmptyState } from '../../components/shared/EmptyState';
+import { StatusBadge } from '../../components/shared/StatusBadge';
+import { UI_LABELS } from '../../theme/tokens';
 
 export function UserDashboard() {
   const { user } = useAuth();
@@ -21,6 +32,7 @@ export function UserDashboard() {
   const [activeTab, setActiveTab] = useState<'overview' | 'tickets' | 'orders' | 'profile'>('overview');
   const [tickets, setTickets] = useState<ETicket[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [activeQRTicket, setActiveQRTicket] = useState<QRTicketData | null>(null);
 
   // Profile edit state
   const [profileName, setProfileName] = useState(user?.name || 'Nadindra Putra');
@@ -30,6 +42,16 @@ export function UserDashboard() {
   useEffect(() => {
     setTickets(TicketStore.getETickets());
     setOrders(TicketStore.getOrders());
+
+    // Anime.js Staggered Cards
+    animate('.user-stat-card', {
+      opacity: [0, 1],
+      translateY: [20, 0],
+      scale: [0.96, 1],
+      delay: stagger(80, { start: 100 }),
+      duration: 650,
+      ease: 'outBack(1.3)',
+    });
   }, []);
 
   const validTickets = tickets.filter(t => t.status === 'VALID');
@@ -49,8 +71,10 @@ export function UserDashboard() {
     <div style={{ maxWidth: 1240, margin: '0 auto', padding: '2.5rem 1.25rem 5rem' }}>
       {/* 1. User Hero Profile Banner */}
       <div
-        className="artatix-card"
+        className="concertix-card"
         style={{
+          position: 'relative',
+          overflow: 'hidden',
           background: 'linear-gradient(135deg, #0a192f 0%, #1e3a8a 100%)',
           color: '#ffffff',
           padding: '2.5rem',
@@ -64,7 +88,8 @@ export function UserDashboard() {
           border: '1px solid rgba(255, 255, 255, 0.1)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
+        <FloatingOrbs />
+        <div style={{ position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
           <div
             style={{
               width: 72,
@@ -83,11 +108,11 @@ export function UserDashboard() {
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-              <span className="badge badge-yellow">MEMBER RESMI ARTATIX</span>
+              <span className="badge badge-yellow">MEMBER RESMI CONCERTIX</span>
               <span style={{ fontSize: '0.8rem', color: '#93c5fd' }}>&bull; Akun Terverifikasi</span>
             </div>
             <h1 style={{ fontSize: '2.1rem', fontWeight: 900, color: '#ffffff', margin: 0 }}>
-              Halo, {user?.name || 'Sobat Artatix'} 👋
+              Halo, {user?.name || 'Sobat Concertix'}
             </h1>
             <p style={{ color: '#cbd5e1', margin: '4px 0 0 0', fontSize: '0.95rem' }}>
               {user?.email || 'user@tixy.com'} &bull; {user?.phone || '081234567890'}
@@ -95,7 +120,7 @@ export function UserDashboard() {
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+        <div style={{ position: 'relative', zIndex: 2, display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
           <Link to="/events" className="btn btn-accent btn-md">
             <Sparkles size={16} /> Jelajahi Konser
           </Link>
@@ -107,7 +132,7 @@ export function UserDashboard() {
 
       {/* 2. Dashboard Navigation Tabs Bar */}
       <div
-        className="artatix-card"
+        className="concertix-card"
         style={{
           display: 'flex',
           gap: '0.5rem',
@@ -148,30 +173,36 @@ export function UserDashboard() {
         <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
           {/* Key Metrics Cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem' }}>
-            <div className="artatix-card" style={{ padding: '1.5rem', borderLeft: '4px solid var(--blue-700)' }}>
+            <div className="concertix-card user-stat-card" style={{ padding: '1.5rem', borderLeft: '4px solid var(--blue-700)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                 <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)' }}>TIKET AKTIF</span>
                 <Ticket size={20} color="var(--blue-700)" />
               </div>
-              <div style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--text-main)' }}>{validTickets.length}</div>
+              <div style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--text-main)' }}>
+                <AnimatedCounter value={validTickets.length} />
+              </div>
               <span style={{ fontSize: '0.8rem', color: 'var(--success)', fontWeight: 600 }}>Siap dipakai di konser</span>
             </div>
 
-            <div className="artatix-card" style={{ padding: '1.5rem', borderLeft: '4px solid var(--yellow-400)' }}>
+            <div className="concertix-card user-stat-card" style={{ padding: '1.5rem', borderLeft: '4px solid var(--yellow-400)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                 <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)' }}>TOTAL TRANSAKSI</span>
                 <CreditCard size={20} color="var(--yellow-600)" />
               </div>
-              <div style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--text-main)' }}>{orders.length}</div>
+              <div style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--text-main)' }}>
+                <AnimatedCounter value={orders.length} />
+              </div>
               <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Pesanan terverifikasi</span>
             </div>
 
-            <div className="artatix-card" style={{ padding: '1.5rem', borderLeft: '4px solid #10b981' }}>
+            <div className="concertix-card user-stat-card" style={{ padding: '1.5rem', borderLeft: '4px solid #10b981' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                 <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)' }}>TOTAL PEMBELIAN</span>
                 <CheckCircle2 size={20} color="#10b981" />
               </div>
-              <div style={{ fontSize: '1.6rem', fontWeight: 900, color: 'var(--blue-700)' }}>{formatIDR(totalSpend)}</div>
+              <div style={{ fontSize: '1.6rem', fontWeight: 900, color: 'var(--blue-700)' }}>
+                <AnimatedCounter value={totalSpend} formatter={(v) => formatIDR(v)} />
+              </div>
               <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Midtrans secure pay</span>
             </div>
           </div>
@@ -179,12 +210,8 @@ export function UserDashboard() {
           {/* Next Upcoming Concert Spotlight */}
           {nextUpcomingTicket ? (
             <div
-              className="artatix-card"
+              className="concertix-card upcoming-spotlight-card"
               style={{
-                display: 'grid',
-                gridTemplateColumns: '260px 1fr',
-                gap: '1.75rem',
-                overflow: 'hidden',
                 border: '1.5px solid var(--blue-200)',
                 background: 'linear-gradient(135deg, #ffffff 0%, var(--blue-50) 100%)',
               }}
@@ -194,9 +221,9 @@ export function UserDashboard() {
                 alt={nextUpcomingTicket.eventTitle}
                 style={{ width: '100%', height: '100%', minHeight: 220, objectFit: 'cover' }}
               />
-              <div style={{ padding: '1.75rem 1.75rem 1.75rem 0', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                <span className="badge badge-yellow" style={{ width: 'fit-content', marginBottom: 8 }}>
-                  ★ KONSER ANDA SELANJUTNYA
+              <div className="upcoming-spotlight-body">
+                <span className="badge badge-yellow" style={{ width: 'fit-content', marginBottom: 8, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <Star size={12} fill="currentColor" /> KONSER ANDA SELANJUTNYA
                 </span>
                 <h3 style={{ fontSize: '1.5rem', fontWeight: 800, margin: '0 0 8px 0', color: 'var(--text-main)' }}>
                   {nextUpcomingTicket.eventTitle}
@@ -212,13 +239,59 @@ export function UserDashboard() {
                     <QrCode size={16} /> Buka E-Ticket Masuk
                   </Link>
                 </div>
+
+                {/* Anime.js Timer Dynamic Security Token */}
+                <DynamicQRToken
+                  ticketCode={nextUpcomingTicket.ticketCode}
+                  refreshSeconds={45}
+                />
               </div>
             </div>
           ) : (
-            <div className="artatix-card" style={{ padding: '2rem', textAlign: 'center' }}>
-              <h3>Belum Ada Jadwal Konser Aktif</h3>
-              <p style={{ color: 'var(--text-muted)' }}>Ayo pilih konser musik favoritmu sekarang!</p>
-              <Link to="/events" className="btn btn-primary btn-sm">Jelajahi Event</Link>
+            <EmptyState
+              title={UI_LABELS.emptyTicketsTitle}
+              description="Ayo pilih konser musik favoritmu dan amankan tiket resminya!"
+              ctaLabel="Jelajahi Event"
+              ctaTo="/events"
+            />
+          )}
+
+          {/* Pending Orders with Countdown */}
+          {orders.filter((o) => o.paymentStatus === 'PENDING').length > 0 && (
+            <div className="concertix-card" style={{ padding: '1.5rem', borderLeft: '4px solid var(--warning)' }}>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 800, marginBottom: 12 }}>Menunggu Pembayaran</h3>
+              <div style={{ display: 'grid', gap: 12 }}>
+                {orders
+                  .filter((o) => o.paymentStatus === 'PENDING')
+                  .map((o) => (
+                    <div
+                      key={o.id}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: 12,
+                        padding: 12,
+                        borderRadius: 12,
+                        backgroundColor: 'var(--bg-page)',
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontWeight: 800 }}>{o.eventTitle}</div>
+                        <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+                          {o.orderCode} • {formatIDR(o.totalAmount)}
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                        <Countdown compact initialSeconds={15 * 60} />
+                        <Link to={`/payment/${o.id}`} className="btn btn-primary btn-sm" style={{ minHeight: 44 }}>
+                          Bayar Sekarang
+                        </Link>
+                      </div>
+                    </div>
+                  ))}
+              </div>
             </div>
           )}
         </div>
@@ -227,18 +300,18 @@ export function UserDashboard() {
       {/* TAB 2: ACTIVE TICKETS */}
       {activeTab === 'tickets' && (
         <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          {validTickets.length === 0 ? (
-            <div className="artatix-card" style={{ padding: '3rem', textAlign: 'center' }}>
-              <Ticket size={48} color="var(--blue-400)" style={{ margin: '0 auto 1rem' }} />
-              <h3>Belum Ada Tiket Aktif</h3>
-              <p style={{ color: 'var(--text-muted)' }}>Tiket yang Anda beli akan muncul di sini setelah pembayaran berhasil.</p>
-              <Link to="/events" className="btn btn-primary">Beli Tiket Konser</Link>
-            </div>
+          {tickets.length === 0 ? (
+            <EmptyState
+              title={UI_LABELS.emptyTicketsTitle}
+              description={UI_LABELS.emptyTicketsDesc}
+              ctaLabel="Beli Tiket Konser"
+              ctaTo="/events"
+            />
           ) : (
-            validTickets.map((t) => (
+            tickets.map((t) => (
               <div
                 key={t.id}
-                className="artatix-card"
+                className="concertix-card"
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
@@ -251,7 +324,9 @@ export function UserDashboard() {
               >
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                    <span className="badge badge-green">AKTIF</span>
+                    <StatusBadge
+                      variant={t.status === 'VALID' ? 'active' : t.status === 'USED' ? 'used' : 'cancelled'}
+                    />
                     <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: '0.8rem', color: 'var(--blue-700)' }}>
                       {t.ticketCode}
                     </span>
@@ -262,8 +337,28 @@ export function UserDashboard() {
                   </p>
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <Link to={`/tickets/${t.id}`} className="btn btn-primary btn-sm">
-                    <QrCode size={15} /> Tampilkan Pass E-Ticket
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    style={{ minHeight: 44 }}
+                    onClick={() =>
+                      setActiveQRTicket({
+                        id: t.id,
+                        ticketCode: t.ticketCode,
+                        qrToken: t.ticketCode,
+                        eventTitle: t.eventTitle,
+                        eventDate: t.eventDate,
+                        venueName: t.venueName,
+                        categoryName: `${t.categoryName} (${t.seatOrZone})`,
+                        holderName: t.holderName,
+                        status: t.status === 'VALID' ? 'active' : t.status === 'USED' ? 'used' : 'cancelled',
+                      })
+                    }
+                  >
+                    <QrCode size={15} /> Tampilkan QR
+                  </button>
+                  <Link to={`/tickets/${t.id}`} className="btn btn-outline btn-sm" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>
+                    Detail
                   </Link>
                 </div>
               </div>
@@ -278,7 +373,7 @@ export function UserDashboard() {
           {orders.map((o) => (
             <div
               key={o.id}
-              className="artatix-card"
+              className="concertix-card"
               style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: 12 }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
@@ -288,8 +383,8 @@ export function UserDashboard() {
                     {new Date(o.createdAt).toLocaleDateString('id-ID', { dateStyle: 'long' })}
                   </span>
                 </div>
-                <span className={`badge ${o.paymentStatus === 'VERIFIED' ? 'badge-green' : 'badge-yellow'}`}>
-                  {o.paymentStatus === 'VERIFIED' ? '✓ Lunas' : 'Menunggu Pembayaran'}
+                <span className={`badge ${o.paymentStatus === 'VERIFIED' ? 'badge-green' : 'badge-yellow'}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  {o.paymentStatus === 'VERIFIED' ? <><CheckCircle2 size={12} /> Lunas</> : 'Menunggu Pembayaran'}
                 </span>
               </div>
 
@@ -316,7 +411,7 @@ export function UserDashboard() {
 
       {/* TAB 4: EDIT PROFILE */}
       {activeTab === 'profile' && (
-        <div className="artatix-card animate-fade-in" style={{ padding: '2rem', maxWidth: 650 }}>
+        <div className="concertix-card animate-fade-in" style={{ padding: '2rem', maxWidth: 650 }}>
           <h3 style={{ fontSize: '1.35rem', fontWeight: 800, marginBottom: 8 }}>Informasi Akun Profil</h3>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: 24 }}>
             Perbarui data diri Anda untuk kemudahan verifikasi e-ticket di pintu masuk konser.
@@ -366,6 +461,7 @@ export function UserDashboard() {
           </form>
         </div>
       )}
+      <QRModal ticket={activeQRTicket} onClose={() => setActiveQRTicket(null)} />
     </div>
   );
 }

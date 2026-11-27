@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Layout as AdminLayout } from './components/Layout/Layout';
 import { CustomerLayout } from './components/CustomerLayout/CustomerLayout';
 import { StaffLayout } from './components/StaffLayout/StaffLayout';
@@ -54,8 +54,12 @@ function App() {
           {/* CUSTOMER & PUBLIC ROUTES                            */}
           {/* ═══════════════════════════════════════════════════ */}
           <Route path="/" element={<CustomerLayout />}>
-            {/* Public (Guest allowed) */}
-            <Route index element={<Home />} />
+            {/* Redirect root / to /landingpage */}
+            <Route index element={<Navigate to="/landingpage" replace />} />
+            <Route path="landingpage" element={<Home />} />
+            <Route path="landing" element={<Navigate to="/landingpage" replace />} />
+            <Route path="beranda" element={<Navigate to="/landingpage" replace />} />
+            <Route path="home" element={<Navigate to="/landingpage" replace />} />
             <Route path="events" element={<EventsPage />} />
             <Route path="events/:id" element={<EventDetail />} />
             <Route path="categories" element={<Regions />} />
@@ -63,7 +67,7 @@ function App() {
             <Route path="atraksi" element={<Regions />} />
             <Route path="search" element={<EventsPage />} />
 
-            {/* USER Protected Routes (Requirement #3, #4, #6, #16, #25) */}
+            {/* USER Protected Routes (Auth Gate enforced on Checkout/Dashboard/Tickets/Orders) */}
             <Route
               path="dashboard"
               element={

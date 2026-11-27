@@ -46,10 +46,14 @@ export function CustomerLayout() {
 
   // Update ticket count badge
   useEffect(() => {
+    if (!user) {
+      setActiveTicketCount(0);
+      return;
+    }
     const tickets = TicketStore.getETickets();
     const validCount = tickets.filter(t => t.status === 'VALID').length;
     setActiveTicketCount(validCount);
-  }, [location.pathname]);
+  }, [location.pathname, user]);
 
   // Close mobile menu on route change
   useEffect(() => {
@@ -82,35 +86,29 @@ export function CustomerLayout() {
   };
 
   return (
-    <div className="artatix-customer-layout">
-      {/* Top Banner Alert (Artatix Highlights) */}
-      <div className="artatix-top-announcement">
-        <div className="announcement-content">
+    <div className="concertix-customer-layout">
+      {/* Top Banner Alert (Concertix Highlights) */}
+      <div className="concertix-top-announcement">
+        <div className="announcement-content" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, flexWrap: 'wrap' }}>
           <span className="announcement-badge">
             <Sparkles size={13} /> PRESALE AKTIF
           </span>
           <span className="announcement-text">
-            Tiket <strong>Coldplay</strong> & <strong>DWP Fest 2026</strong> tersedia! Gunakan voucher <span className="voucher-highlight">ARTATIXFIRST</span> untuk diskon Rp 100.000.
+            Tiket <strong>Coldplay</strong> & <strong>DWP Fest 2026</strong> tersedia! Gunakan voucher <span className="voucher-highlight">CONCERTIXFIRST</span>.
           </span>
-          <Link to="/events" className="announcement-link">
-            Beli Sekarang &rarr;
-          </Link>
         </div>
       </div>
 
       {/* Main Sticky Navbar */}
-      <header className={`artatix-navbar ${isScrolled ? 'scrolled' : ''}`}>
+      <header className={`concertix-navbar ${isScrolled ? 'scrolled' : ''}`}>
         <div className="navbar-container">
           {/* Logo Brand */}
-          <Link to="/" className="artatix-brand">
-            <div className="brand-symbol">
-              <span className="symbol-ticket"></span>
-              <span className="symbol-star">★</span>
-            </div>
-            <div className="brand-text-wrap">
-              <span className="brand-title">ARTATIX</span>
-              <span className="brand-subtitle">TICKETING</span>
-            </div>
+          <Link to="/landingpage" className="concertix-brand" style={{ display: 'flex', alignItems: 'center' }}>
+            <img
+              src="/concertix-logo.png"
+              alt="CONCERTIX"
+              style={{ height: 38, width: 'auto', objectFit: 'contain', display: 'block' }}
+            />
           </Link>
 
           {/* Desktop Search Bar */}
@@ -134,7 +132,7 @@ export function CustomerLayout() {
 
           {/* Navigation Links */}
           <nav className="navbar-links desktop-only">
-            <Link to="/" className={location.pathname === '/' ? 'active' : ''}>
+            <Link to="/landingpage" className={location.pathname === '/landingpage' ? 'active' : ''}>
               Home
             </Link>
             <Link to="/events" className={location.pathname === '/events' ? 'active' : ''}>
@@ -143,21 +141,12 @@ export function CustomerLayout() {
             <Link to="/categories" className={location.pathname === '/categories' ? 'active' : ''}>
               Categories
             </Link>
-            <a href="/#how-it-works">How It Works</a>
-            <a href="/#why-us">About Us</a>
+            <a href="/landingpage#how-it-works">How It Works</a>
+            <a href="/landingpage#why-us">About Us</a>
           </nav>
 
           {/* Right Action Buttons */}
           <div className="navbar-actions">
-            {/* My Tickets Shortcut */}
-            <Link to="/tickets" className="action-ticket-btn" title="Tiket Saya">
-              <Ticket size={18} />
-              <span className="desktop-only">My Tickets</span>
-              {activeTicketCount > 0 && (
-                <span className="ticket-counter-badge">{activeTicketCount}</span>
-              )}
-            </Link>
-
             {/* Auth Dropdown / Buttons */}
             {user ? (
               <div className="user-menu-wrapper">
@@ -191,7 +180,7 @@ export function CustomerLayout() {
                       </Link>
                     )}
 
-                    {user.role === 'PETUGAS' && (
+                    {(user.role === 'PETUGAS' || user.role === 'ADMIN') && (
                       <Link to="/staff" className="dropdown-item staff-highlight">
                         <QrCode size={16} /> Petugas Check-In
                       </Link>
@@ -222,11 +211,11 @@ export function CustomerLayout() {
                 )}
               </div>
             ) : (
-              <div className="auth-buttons desktop-only">
-                <Link to="/login" className="btn btn-secondary btn-sm">
+              <div className="auth-buttons desktop-only" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Link to="/login" className="btn btn-outline btn-sm">
                   Masuk
                 </Link>
-                <Link to="/register" className="btn btn-accent btn-sm">
+                <Link to="/register" className="btn btn-primary btn-sm">
                   Daftar
                 </Link>
               </div>
@@ -260,20 +249,20 @@ export function CustomerLayout() {
             </form>
 
             <nav className="mobile-nav-list">
-              <Link to="/" onClick={() => setMobileMenuOpen(false)}>
+              <Link to="/landingpage" onClick={() => setMobileMenuOpen(false)}>
                 Home
-              </Link>
-              <Link to="/events" onClick={() => setMobileMenuOpen(false)}>
-                Explore Events
-              </Link>
-              <Link to="/categories" onClick={() => setMobileMenuOpen(false)}>
-                Categories
-              </Link>
-              <Link to="/tickets" onClick={() => setMobileMenuOpen(false)}>
-                My Tickets ({activeTicketCount})
               </Link>
               {user ? (
                 <>
+                  <Link to="/events" onClick={() => setMobileMenuOpen(false)}>
+                    Explore Events
+                  </Link>
+                  <Link to="/categories" onClick={() => setMobileMenuOpen(false)}>
+                    Categories
+                  </Link>
+                  <Link to="/tickets" onClick={() => setMobileMenuOpen(false)}>
+                    My Tickets ({activeTicketCount})
+                  </Link>
                   <Link to="/dashboard" onClick={() => setMobileMenuOpen(false)}>
                     Dashboard
                   </Link>
@@ -293,14 +282,22 @@ export function CustomerLayout() {
                   </button>
                 </>
               ) : (
-                <div className="mobile-auth-actions">
-                  <Link to="/login" className="btn btn-secondary" onClick={() => setMobileMenuOpen(false)}>
-                    Masuk
-                  </Link>
-                  <Link to="/register" className="btn btn-accent" onClick={() => setMobileMenuOpen(false)}>
-                    Daftar Akun
-                  </Link>
-                </div>
+                <>
+                  <a href="/landingpage#how-it-works" onClick={() => setMobileMenuOpen(false)}>
+                    How It Works
+                  </a>
+                  <a href="/landingpage#why-us" onClick={() => setMobileMenuOpen(false)}>
+                    About Us
+                  </a>
+                  <div className="mobile-auth-actions" style={{ display: 'flex', gap: 8 }}>
+                    <Link to="/login" className="btn btn-outline" onClick={() => setMobileMenuOpen(false)}>
+                      Masuk
+                    </Link>
+                    <Link to="/register" className="btn btn-primary" onClick={() => setMobileMenuOpen(false)}>
+                      Daftar
+                    </Link>
+                  </div>
+                </>
               )}
             </nav>
           </div>
@@ -308,35 +305,50 @@ export function CustomerLayout() {
       </header>
 
       {/* Main Page Body */}
-      <main className="artatix-main-content">
+      <main className="concertix-main-content">
         <Outlet />
       </main>
 
       {/* Mobile Sticky Bottom Navigation Bar */}
-      <div className="artatix-mobile-bottom-bar mobile-only">
-        <Link to="/" className={`bottom-bar-item ${location.pathname === '/' ? 'active' : ''}`}>
+      <div className="concertix-mobile-bottom-bar mobile-only">
+        <Link to="/landingpage" className={`bottom-bar-item ${location.pathname === '/landingpage' ? 'active' : ''}`}>
           <Compass size={20} />
           <span>Home</span>
         </Link>
-        <Link to="/events" className={`bottom-bar-item ${location.pathname === '/events' ? 'active' : ''}`}>
-          <Calendar size={20} />
-          <span>Events</span>
-        </Link>
-        <Link to="/tickets" className={`bottom-bar-item ${location.pathname === '/tickets' ? 'active' : ''}`}>
-          <div className="bottom-ticket-icon">
-            <Ticket size={20} />
-            {activeTicketCount > 0 && <span className="dot-badge">{activeTicketCount}</span>}
-          </div>
-          <span>Tickets</span>
-        </Link>
-        <Link to={user ? "/dashboard" : "/login"} className={`bottom-bar-item ${location.pathname === '/dashboard' || location.pathname === '/login' ? 'active' : ''}`}>
-          <User size={20} />
-          <span>{user ? 'Akun' : 'Masuk'}</span>
-        </Link>
+        {user ? (
+          <>
+            <Link to="/events" className={`bottom-bar-item ${location.pathname === '/events' ? 'active' : ''}`}>
+              <Calendar size={20} />
+              <span>Events</span>
+            </Link>
+            <Link to="/tickets" className={`bottom-bar-item ${location.pathname === '/tickets' ? 'active' : ''}`}>
+              <div className="bottom-ticket-icon">
+                <Ticket size={20} />
+                {activeTicketCount > 0 && <span className="dot-badge">{activeTicketCount}</span>}
+              </div>
+              <span>Tickets</span>
+            </Link>
+            <Link to="/dashboard" className={`bottom-bar-item ${location.pathname === '/dashboard' ? 'active' : ''}`}>
+              <User size={20} />
+              <span>Akun</span>
+            </Link>
+          </>
+        ) : (
+          <>
+            <Link to="/login" className={`bottom-bar-item ${location.pathname === '/login' ? 'active' : ''}`}>
+              <User size={20} />
+              <span>Masuk</span>
+            </Link>
+            <Link to="/register" className={`bottom-bar-item ${location.pathname === '/register' ? 'active' : ''}`}>
+              <Sparkles size={20} />
+              <span>Daftar</span>
+            </Link>
+          </>
+        )}
       </div>
 
-      {/* Professional Artatix Footer */}
-      <footer className="artatix-footer">
+      {/* Professional Concertix Footer */}
+      <footer className="concertix-footer">
         {/* Newsletter Subscription Strip */}
         <div className="footer-newsletter-banner">
           <div className="newsletter-inner">
@@ -361,7 +373,7 @@ export function CustomerLayout() {
               </div>
               {newsletterSubscribed && (
                 <div className="newsletter-success-toast">
-                  <CheckCircle2 size={16} /> Terima kasih! Anda telah terdaftar dalam info presale Artatix.
+                  <CheckCircle2 size={16} /> Terima kasih! Anda telah terdaftar dalam info presale Concertix.
                 </div>
               )}
             </form>
@@ -373,11 +385,13 @@ export function CustomerLayout() {
           <div className="footer-columns-grid">
             {/* Col 1: Brand & Mission */}
             <div className="footer-col brand-col">
-              <Link to="/" className="footer-brand">
-                <span className="brand-symbol small">
-                  <span className="symbol-star">★</span>
-                </span>
-                <span className="brand-name">ARTATIX</span>
+              <Link to="/landingpage" className="footer-brand" style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                <img
+                  src="/concertix-icon.png"
+                  alt="CONCERTIX"
+                  style={{ width: 32, height: 32, objectFit: 'contain' }}
+                />
+                <span className="brand-name">CONCERTIX</span>
               </Link>
               <p className="brand-tagline">
                 Platform ticketing konser musik dan festival resmi #1 di Indonesia. Menyajikan pengalaman pembelian tiket yang aman, terpercaya, dan bebas calo.
@@ -418,11 +432,11 @@ export function CustomerLayout() {
               <h4 className="footer-heading">Layanan Pelanggan</h4>
               <ul className="footer-menu">
                 <li><Link to="/tickets">Cek Status E-Ticket</Link></li>
-                <li><a href="/#how-it-works">Cara Pembelian Tiket</a></li>
-                <li><a href="/#why-us">Garansi Tiket Asli</a></li>
-                <li><a href="/#faq">Pusat Bantuan & FAQ</a></li>
+                <li><a href="/landingpage#how-it-works">Cara Pembelian Tiket</a></li>
+                <li><a href="/landingpage#why-us">Garansi Tiket Asli</a></li>
+                <li><a href="/landingpage#faq">Pusat Bantuan & FAQ</a></li>
                 <li><Link to="/orders">Riwayat Transaksi</Link></li>
-                <li><a href="/#refund">Kebijakan Pembatalan</a></li>
+                <li><a href="/landingpage#refund">Kebijakan Pembatalan</a></li>
               </ul>
             </div>
 
@@ -443,7 +457,7 @@ export function CustomerLayout() {
               </div>
               <div className="support-contact">
                 <div className="support-item">
-                  <Mail size={15} /> support@artatix.co.id
+                  <Mail size={15} /> support@concertix.co.id
                 </div>
                 <div className="support-item">
                   <Phone size={15} /> +62 21 8062 9000 (WhatsApp 24/7)
@@ -454,7 +468,7 @@ export function CustomerLayout() {
 
           <div className="footer-bottom-bar">
             <div className="copyright-text">
-              &copy; {new Date().getFullYear()} ARTATIX Indonesia (PT Artatix Solusi Digital). Seluruh Hak Cipta Dilindungi.
+              &copy; {new Date().getFullYear()} CONCERTIX Indonesia (PT Concertix Solusi Digital). Seluruh Hak Cipta Dilindungi.
             </div>
             <div className="footer-legal-links">
               <a href="#">Syarat & Ketentuan</a>

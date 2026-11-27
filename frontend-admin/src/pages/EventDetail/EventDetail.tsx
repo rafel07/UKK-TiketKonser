@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -13,12 +13,22 @@ import {
   Ticket,
   ExternalLink,
   Plus,
-  Minus
+  Minus,
+  Flame
 } from 'lucide-react';
 import './EventDetail.css';
 import { INITIAL_EVENTS, formatIDR } from '../../services/eventData';
 import type { EventItem } from '../../services/eventData';
 import { useAuth } from '../../context/AuthContext';
+import { UI_LABELS } from '../../theme/tokens';
+import { StatusBadge, getSlotBadgeInfo } from '../../components/shared/StatusBadge';
+import { AuthGateModal } from '../../components/shared/AuthGateModal';
+import {
+  savePurchaseIntent,
+  loadPurchaseIntent,
+  clearPurchaseIntent,
+} from '../../utils/purchaseIntent';
+import api from '../../services/api';
 
 export function EventDetail() {
   const { id } = useParams<{ id: string }>();
@@ -38,12 +48,45 @@ export function EventDetail() {
   const [copiedLink, setCopiedLink] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
 
-  // Stepper quantity modifier
+  const [liveQuotas, setLiveQuotas] = useState<Record<number, { quota: number; sold: number }>>({});
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [roleBlocked, setRoleBlocked] = useState(false);
+  const [highlightedCatId, setHighlightedCatId] = useState<number | null>(null);
+  const [intentNotice, setIntentNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    api
+      .get(`/tickets/events/${event.id}/live`)
+      .then((res) => {
+        const rows = res.data?.data;
+        if (!mounted || !Array.isArray(rows)) return;
+        const map: Record<number, { quota: number; sold: number }> = {};
+        rows.forEach((cat: any) => {
+          map[Number(cat.id)] = {
+            quota: Number(cat.quota ?? cat.kuota_total ?? 0),
+            sold: Number(cat.sold ?? 0) + Number(cat.held ?? 0),
+          };
+        });
+        setLiveQuotas(map);
+      })
+      .catch(() => {
+        // Fallback to local event data
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [event.id]);
+
+  // Stepper quantity modifier (maks 4 per transaksi, tidak melebihi sisa kuota)
   const adjustQuantity = (catId: number, delta: number, quota: number, sold: number) => {
-    const available = quota - sold;
+    const live = liveQuotas[catId];
+    const effectiveQuota = live ? live.quota : quota;
+    const effectiveSold = live ? live.sold : sold;
+    const available = Math.max(0, effectiveQuota - effectiveSold);
     const current = selectedCounts[catId] || 0;
     const next = Math.max(0, current + delta);
-    if (next <= Math.min(available, 6)) { // Maximum 6 tickets per transaction
+    if (next <= Math.min(available, UI_LABELS.maxTicketsPerOrder)) {
       setSelectedCounts((prev) => ({
         ...prev,
         [catId]: next,
@@ -97,18 +140,100 @@ export function EventDetail() {
       serviceFee,
       grandTotal,
     };
-    localStorage.setItem('artatix_current_booking', JSON.stringify(bookingPayload));
-
-    // If user is not logged in, take them to login with redirect to checkout
+    // Auth Gate: if not logged in, save intent and go directly to login page (no popup)
     if (!user) {
-      navigate(`/login?redirect=${encodeURIComponent('/checkout')}`);
-    } else {
-      navigate('/checkout');
+      const primaryItem = selectedItems[0];
+      if (primaryItem) {
+        savePurchaseIntent({
+          concertId: event.id,
+          categoryId: primaryItem.category.id,
+          qty: primaryItem.quantity,
+          returnTo: `/events/${event.id}`,
+        });
+      }
+      setRoleBlocked(false);
+      navigate(`/login?redirect=${encodeURIComponent(`/events/${event.id}`)}`);
+      return;
     }
+
+    // Role Enforcement: Admin and Petugas cannot checkout
+    const normalizedRole = user.role.toUpperCase();
+    if (normalizedRole !== 'USER' && normalizedRole !== 'CUSTOMER') {
+      setRoleBlocked(true);
+      setAuthModalOpen(true);
+      return;
+    }
+
+    localStorage.setItem('concertix_current_booking', JSON.stringify(bookingPayload));
+    clearPurchaseIntent();
+    navigate('/checkout');
   };
 
+  // Restore purchase intent after login/register and auto-continue to checkout if valid
+  useEffect(() => {
+    if (!user) return;
+    const normalizedRole = user.role.toUpperCase();
+    if (normalizedRole !== 'USER' && normalizedRole !== 'CUSTOMER') return;
+
+    const intent = loadPurchaseIntent();
+    if (!intent || intent.concertId !== event.id) return;
+
+    const cat = event.ticketCategories.find((c) => c.id === intent.categoryId);
+    if (!cat) {
+      clearPurchaseIntent();
+      return;
+    }
+
+    const live = liveQuotas[cat.id];
+    const effectiveQuota = live ? live.quota : cat.quota;
+    const effectiveSold = live ? live.sold : cat.sold;
+    const available = Math.max(0, effectiveQuota - effectiveSold);
+
+    if (available < intent.qty || available <= 0) {
+      clearPurchaseIntent();
+      setIntentNotice('Maaf, kuota kategori yang kamu pilih sebelumnya sudah habis atau tidak mencukupi. Silakan pilih kategori lain.');
+      return;
+    }
+
+    setSelectedCounts({ [cat.id]: intent.qty });
+    setHighlightedCatId(cat.id);
+    setIntentNotice(`Pilihan ${cat.name} (${intent.qty} tiket) dipulihkan. Melanjutkan ke checkout...`);
+
+    const timer = setTimeout(() => {
+      const sub = cat.price * intent.qty;
+      const fee = Math.round(sub * 0.05);
+      localStorage.setItem(
+        'concertix_current_booking',
+        JSON.stringify({
+          eventId: event.id,
+          eventTitle: event.title,
+          eventDate: event.dateFormatted,
+          eventTime: event.time,
+          venueName: event.venueName || event.location,
+          posterImage: event.posterImage,
+          items: [
+            {
+              categoryId: cat.id,
+              categoryName: cat.name,
+              price: cat.price,
+              quantity: intent.qty,
+              subtotal: sub,
+            },
+          ],
+          subtotal: sub,
+          serviceFee: fee,
+          grandTotal: sub + fee,
+        })
+      );
+      clearPurchaseIntent();
+      navigate('/checkout');
+    }, 900);
+
+    return () => clearTimeout(timer);
+  }, [user, event, liveQuotas, navigate]);
+
   return (
-    <div className="artatix-event-detail-page">
+    <div className="concertix-event-detail-page">
       {/* 1. Cinematic Hero Banner */}
       <div className="detail-hero-banner" style={{ backgroundImage: `url(${event.bannerImage})` }}>
         <div className="detail-hero-overlay"></div>
@@ -122,7 +247,7 @@ export function EventDetail() {
             <div className="detail-poster-card">
               <img src={event.posterImage} alt={event.title} className="detail-poster-img" />
               {event.isSellingFast && (
-                <span className="poster-status-chip">🔥 Selling Fast</span>
+                <span className="poster-status-chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Flame size={13} /> Selling Fast</span>
               )}
             </div>
 
@@ -236,7 +361,7 @@ export function EventDetail() {
                 <div className="guarantee-box">
                   <ShieldCheck size={26} color="#1d4ed8" />
                   <div>
-                    <strong>Garansi Resmi Artatix Anti-Calo</strong>
+                    <strong>Garansi Resmi Concertix Anti-Calo</strong>
                     <p>Semua tiket diterbitkan langsung dari sistem resmi promotor terdaftar. Dilengkapi QR Code dinamis dan verifikasi identitas di gerbang konser.</p>
                   </div>
                 </div>
@@ -326,28 +451,47 @@ export function EventDetail() {
 
         {/* Right Column: Sticky Ticket Booking Selector */}
         <div className="detail-right-column">
-          <div className="sticky-ticket-selector artatix-card">
+          <div className="sticky-ticket-selector concertix-card">
             <div className="selector-header">
               <div className="header-icon-box">
                 <Ticket size={20} />
               </div>
               <div>
                 <h3>Pilih Kategori Tiket</h3>
-                <p className="selector-subtitle">Maksimal 6 tiket per transaksi</p>
+                <p className="selector-subtitle">Maksimal {UI_LABELS.maxTicketsPerOrder} tiket per transaksi</p>
               </div>
             </div>
 
             {/* Ticket Categories List */}
+            {intentNotice && (
+              <div
+                style={{
+                  marginBottom: 12,
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  backgroundColor: '#eff6ff',
+                  color: '#1e40af',
+                  fontSize: 13,
+                  fontWeight: 700,
+                }}
+              >
+                {intentNotice}
+              </div>
+            )}
             <div className="ticket-categories-list">
               {event.ticketCategories.map((category) => {
                 const count = selectedCounts[category.id] || 0;
-                const available = category.quota - category.sold;
+                const live = liveQuotas[category.id];
+                const effectiveQuota = live ? live.quota : category.quota;
+                const effectiveSold = live ? live.sold : category.sold;
+                const available = Math.max(0, effectiveQuota - effectiveSold);
                 const isSoldOut = available <= 0;
+                const slotBadge = getSlotBadgeInfo(available, effectiveQuota);
 
                 return (
                   <div
                     key={category.id}
-                    className={`ticket-category-item ${count > 0 ? 'selected' : ''} ${isSoldOut ? 'sold-out' : ''}`}
+                    className={`ticket-category-item ${count > 0 ? 'selected' : ''} ${isSoldOut ? 'sold-out' : ''} ${highlightedCatId === category.id ? 'concertix-pulse-badge' : ''}`}
                   >
                     <div className="cat-top-row">
                       <div>
@@ -371,7 +515,7 @@ export function EventDetail() {
                           type="button"
                           className="stepper-btn plus"
                           onClick={() => adjustQuantity(category.id, 1, category.quota, category.sold)}
-                          disabled={isSoldOut || count >= available || count >= 6}
+                          disabled={isSoldOut || count >= available || count >= UI_LABELS.maxTicketsPerOrder}
                           aria-label="Tambah tiket"
                         >
                           <Plus size={14} />
@@ -379,14 +523,8 @@ export function EventDetail() {
                       </div>
                     </div>
 
-                    <div className="cat-quota-status">
-                      {isSoldOut ? (
-                        <span className="quota-tag sold">Sold Out</span>
-                      ) : available <= 30 ? (
-                        <span className="quota-tag urgent">🔥 Tersisa {available} tiket</span>
-                      ) : (
-                        <span className="quota-tag available">Tersedia</span>
-                      )}
+                    <div className="cat-quota-status" style={{ marginTop: 8 }}>
+                      <StatusBadge variant={slotBadge.variant} label={slotBadge.label} pulse={slotBadge.pulse} />
                     </div>
 
                     {/* Benefits bullet list */}
@@ -437,6 +575,12 @@ export function EventDetail() {
           </div>
         </div>
       </div>
+      <AuthGateModal
+        open={authModalOpen}
+        returnTo={`/events/${event.id}`}
+        roleBlocked={roleBlocked}
+        onClose={() => setAuthModalOpen(false)}
+      />
     </div>
   );
 }

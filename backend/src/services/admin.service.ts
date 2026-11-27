@@ -175,10 +175,12 @@ export const getDashboardStatsService = async () => {
     `SELECT
       (SELECT COUNT(*) FROM users WHERE role = 'CUSTOMER') as total_customers,
       (SELECT COUNT(*) FROM users WHERE role = 'ORGANIZER') as total_organizers,
+      (SELECT COUNT(*) FROM events) as total_events,
       (SELECT COUNT(*) FROM events WHERE approval_status = 'APPROVED') as total_approved_events,
       (SELECT COUNT(*) FROM events WHERE approval_status = 'PENDING') as pending_events,
-      (SELECT SUM(total_amount) FROM orders WHERE status = 'PAID') as total_revenue,
-      (SELECT COUNT(*) FROM orders WHERE status = 'PAID') as total_transactions`
+      COALESCE((SELECT SUM(total_amount) FROM orders WHERE status = 'PAID'), 0) as total_revenue,
+      (SELECT COUNT(*) FROM orders WHERE status = 'PAID') as total_transactions,
+      COALESCE((SELECT SUM(oi.quantity) FROM order_items oi INNER JOIN orders o ON oi.order_id = o.id WHERE o.status = 'PAID'), 0) as total_tickets_sold`
   );
 
   return stats[0];

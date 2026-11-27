@@ -9,40 +9,70 @@ import {
   PlusCircle,
   CreditCard
 } from 'lucide-react';
+import { animate, stagger } from 'animejs';
 import { INITIAL_EVENTS, formatIDR } from '../../services/eventData';
 import { TicketStore } from '../../services/ticketStore';
 import type { OrderRecord } from '../../services/ticketStore';
+import { api } from '../../services/api';
+import { AnimatedCounter } from '../../components/Animated/AnimatedCounter';
+import { LiveHeartbeat } from '../../components/Animated/LiveHeartbeat';
+import './AdminDashboard.css';
+
+interface DbDashboardStats {
+  total_customers: number;
+  total_organizers: number;
+  total_events: number;
+  total_approved_events: number;
+  pending_events: number;
+  total_revenue: number;
+  total_transactions: number;
+  total_tickets_sold: number;
+}
 
 export function AdminDashboard() {
   const navigate = useNavigate();
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [events] = useState(INITIAL_EVENTS);
+  const [dbStats, setDbStats] = useState<DbDashboardStats | null>(null);
   const [chartView, setChartView] = useState<'revenue' | 'volume'>('revenue');
 
   useEffect(() => {
     setOrders(TicketStore.getOrders());
+
+    api.get('/api/admin/dashboard/stats')
+      .then((res) => {
+        if (res.data?.success && res.data?.data) {
+          setDbStats(res.data.data);
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to fetch dashboard stats:', err);
+      });
+
+    // Staggered cards entrance
+    animate('.kpi-stat-card', {
+      opacity: [0, 1],
+      translateY: [24, 0],
+      scale: [0.96, 1],
+      delay: stagger(75, { start: 100 }),
+      duration: 700,
+      ease: 'outBack(1.3)',
+    });
   }, []);
 
-  // Compute live statistics from TicketStore & Events
-  const totalRevenue = orders
-    .filter((o) => o.paymentStatus === 'VERIFIED')
-    .reduce((sum, o) => sum + o.totalAmount, 0) + 12450000000; // include seeded baseline
-
-  const totalTicketsSold = orders.reduce(
-    (sum, o) => sum + o.items.reduce((s, it) => s + it.quantity, 0),
-    45820
-  );
-
-  const totalTransactions = orders.length + 840;
-  const totalUsers = 12450;
-  const totalEvents = events.length;
+  // Real statistics from MySQL database
+  const totalRevenue = Number(dbStats?.total_revenue ?? 0);
+  const totalTicketsSold = Number(dbStats?.total_tickets_sold ?? 0);
+  const totalTransactions = Number(dbStats?.total_transactions ?? 0);
+  const totalUsers = Number(dbStats?.total_customers ?? 0);
+  const totalEvents = Number(dbStats?.total_events ?? 0);
 
   const primaryStats = [
-    { label: 'Total Revenue', value: formatIDR(totalRevenue), icon: DollarSign, color: '#10b981', note: '+24.5% vs bulan lalu' },
-    { label: 'Tickets Sold', value: totalTicketsSold.toLocaleString('id-ID'), icon: Ticket, color: 'var(--yellow-600)', note: 'Tingkat konversi 88%' },
-    { label: 'Total Transactions', value: totalTransactions.toLocaleString('id-ID'), icon: CreditCard, color: 'var(--blue-700)', note: 'Midtrans Verified' },
-    { label: 'Registered Buyers', value: totalUsers.toLocaleString('id-ID'), icon: Users, color: '#0284c7', note: 'Pengguna aktif' },
-    { label: 'Total Concerts', value: totalEvents.toString(), icon: Calendar, color: '#8b5cf6', note: '8 Live & Selling' },
+    { label: 'Total Revenue', rawValue: totalRevenue, isCurrency: true, icon: DollarSign, color: '#10b981', note: 'Data real-time MySQL' },
+    { label: 'Tickets Sold', rawValue: totalTicketsSold, icon: Ticket, color: 'var(--yellow-600)', note: 'Pesanan lunas (PAID)' },
+    { label: 'Total Transactions', rawValue: totalTransactions, icon: CreditCard, color: 'var(--blue-700)', note: 'Transaksi terverifikasi' },
+    { label: 'Registered Buyers', rawValue: totalUsers, icon: Users, color: '#0284c7', note: 'Akun customer aktif' },
+    { label: 'Total Concerts', rawValue: totalEvents, icon: Calendar, color: '#8b5cf6', note: `${Number(dbStats?.total_approved_events ?? 0)} Disetujui • ${Number(dbStats?.pending_events ?? 0)} Menunggu` },
   ];
 
   // Sales analytics monthly breakdown data for SVG chart
@@ -67,12 +97,12 @@ export function AdminDashboard() {
   };
 
   return (
-    <div style={{ maxWidth: 1280, margin: '0 auto', padding: '2rem 1.5rem 5rem' }}>
+    <div className="admin-dashboard" style={{ maxWidth: 1280, margin: '0 auto', padding: '2rem 1.5rem 5rem' }}>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16, marginBottom: 28 }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-            <span className="badge badge-yellow">ARTATIX CORE ADMIN</span>
+            <span className="badge badge-yellow">CONCERTIX CORE ADMIN</span>
             <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>&bull; Live Synchronized Data</span>
           </div>
           <h1 style={{ fontSize: '2.25rem', fontWeight: 900, color: 'var(--text-main)', margin: 0, letterSpacing: '-0.02em' }}>
@@ -94,33 +124,44 @@ export function AdminDashboard() {
         </div>
       </div>
 
+      {/* Real-time Heartbeat & Ticker Bar */}
+      <LiveHeartbeat
+        label="SYSTEM ONLINE • MYSQL DATABASE CONNECTED"
+        sublabel="Menampilkan data real-time langsung dari database concert_ticket_db"
+      />
+
       {/* 1. 5 KPI Primary Stats Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem', marginBottom: 32 }}>
+      <div className="admin-kpi-grid">
         {primaryStats.map((stat, idx) => {
           const Icon = stat.icon;
           return (
             <div
               key={idx}
-              className="artatix-card"
+              className="concertix-card kpi-stat-card"
               style={{
-                padding: '1.5rem',
+                padding: '1.35rem',
                 borderLeft: `4px solid ${stat.color}`,
                 background: 'var(--bg-card)',
+                transition: 'transform 0.2s ease, box-shadow 0.2s ease',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+                <span style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                   {stat.label}
                 </span>
-                <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--bg-card-muted)', color: stat.color, display: 'grid', placeItems: 'center' }}>
-                  <Icon size={18} />
+                <div style={{ width: 34, height: 34, flexShrink: 0, borderRadius: 10, background: 'var(--bg-card-muted)', color: stat.color, display: 'grid', placeItems: 'center' }}>
+                  <Icon size={17} />
                 </div>
               </div>
-              <div style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-main)', marginBottom: 4, letterSpacing: '-0.01em' }}>
-                {stat.value}
+              <div className="kpi-stat-value">
+                {stat.isCurrency ? (
+                  <AnimatedCounter value={stat.rawValue} formatter={(v) => formatIDR(v)} />
+                ) : (
+                  <AnimatedCounter value={stat.rawValue} />
+                )}
               </div>
               <span style={{ fontSize: '0.75rem', color: 'var(--success)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}>
-                <ArrowUpRight size={13} /> {stat.note}
+                <ArrowUpRight size={13} style={{ flexShrink: 0 }} /> {stat.note}
               </span>
             </div>
           );
@@ -128,15 +169,15 @@ export function AdminDashboard() {
       </div>
 
       {/* 2. Sales Analytics Chart & Category Breakdown */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '1.75rem', marginBottom: 32 }}>
+      <div className="admin-dashboard-analytics">
         {/* SVG Monthly Revenue Chart */}
-        <div className="artatix-card" style={{ padding: '1.75rem', background: 'var(--bg-card)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+        <div className="concertix-card" style={{ padding: '1.75rem', background: 'var(--bg-card)' }}>
+          <div className="admin-dashboard-chart-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
             <div>
               <h3 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>Sales & Revenue Analytics</h3>
               <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '2px 0 0 0' }}>Tren penjualan tiket konser 7 bulan terakhir</p>
             </div>
-            <div style={{ display: 'flex', gap: 6 }}>
+            <div className="admin-dashboard-chart-controls" style={{ display: 'flex', gap: 6 }}>
               <button
                 className={`btn btn-sm ${chartView === 'revenue' ? 'btn-primary' : 'btn-secondary'}`}
                 onClick={() => setChartView('revenue')}
@@ -153,14 +194,14 @@ export function AdminDashboard() {
           </div>
 
           {/* Responsive SVG Bar Chart */}
-          <div style={{ width: '100%', height: 260, display: 'flex', alignItems: 'flex-end', gap: '1.25rem', padding: '1rem 0', borderBottom: '1px solid var(--border-light)' }}>
+          <div className="admin-dashboard-bars" style={{ width: '100%', height: 260, display: 'flex', alignItems: 'flex-end', gap: '1.25rem', padding: '1rem 0', borderBottom: '1px solid var(--border-light)' }}>
             {monthlyData.map((d, i) => {
               const heightPercent = chartView === 'revenue'
                 ? Math.round((d.revenue / maxRevenue) * 200)
                 : Math.round((d.tickets / 5800) * 200);
 
               return (
-                <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+                <div key={i} className="admin-dashboard-bar-item" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
                   <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)' }}>
                     {chartView === 'revenue' ? `${Math.round(d.revenue / 1000000)}Jt` : d.tickets}
                   </span>
@@ -190,7 +231,7 @@ export function AdminDashboard() {
         </div>
 
         {/* Category Performance Breakdown */}
-        <div className="artatix-card" style={{ padding: '1.75rem', background: 'var(--bg-card)' }}>
+        <div className="concertix-card" style={{ padding: '1.75rem', background: 'var(--bg-card)' }}>
           <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: 4 }}>Top Selling Genres</h3>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: 18 }}>Kategori konser dengan minat penonton tertinggi</p>
 
@@ -239,7 +280,7 @@ export function AdminDashboard() {
       </div>
 
       {/* 3. Live Transactions & Order Management Table */}
-      <div className="artatix-card" style={{ padding: '1.75rem', marginBottom: 32, background: 'var(--bg-card)' }}>
+      <div className="concertix-card" style={{ padding: '1.75rem', marginBottom: 32, background: 'var(--bg-card)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18, flexWrap: 'wrap', gap: 10 }}>
           <div>
             <h3 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>Recent Orders & Payment Monitoring</h3>
@@ -310,15 +351,15 @@ export function AdminDashboard() {
       </div>
 
       {/* 4. Active Events & Ticket Inventory Summary */}
-      <div className="artatix-card" style={{ padding: '1.75rem', background: 'var(--bg-card)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
+      <div className="concertix-card" style={{ padding: '1.75rem', background: 'var(--bg-card)' }}>
+        <div className="admin-dashboard-events-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
           <h3 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>Active Concerts & Ticket Quota Progress</h3>
           <Link to="/admin/events" className="btn btn-secondary btn-sm">
             Event Management &rarr;
           </Link>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
+        <div className="admin-dashboard-events-grid" style={{ display: 'grid', gap: '1.25rem' }}>
           {events.slice(0, 4).map((ev) => (
             <div
               key={ev.id}

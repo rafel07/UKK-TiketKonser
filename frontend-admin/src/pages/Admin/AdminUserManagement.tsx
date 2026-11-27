@@ -1,63 +1,59 @@
 import { Trash2, Shield, Ban } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { api } from '../../services/api';
 
 interface User {
   id: string;
   name: string;
   email: string;
-  role: 'customer' | 'organizer' | 'admin';
+  role: 'customer' | 'organizer' | 'admin' | 'staff';
   status: 'active' | 'suspended' | 'banned';
   registeredAt: string;
   totalOrders?: number;
 }
 
-const mockUsers: User[] = [
-  {
-    id: '1',
-    name: 'Budi Santoso',
-    email: 'budi@email.com',
-    role: 'customer',
-    status: 'active',
-    registeredAt: '2026-01-15',
-    totalOrders: 5,
-  },
-  {
-    id: '2',
-    name: 'Jazz Foundation ID',
-    email: 'jazz@foundation.id',
-    role: 'organizer',
-    status: 'active',
-    registeredAt: '2026-02-20',
-  },
-  {
-    id: '3',
-    name: 'Siti Nurhaliza',
-    email: 'siti.fan@email.com',
-    role: 'customer',
-    status: 'suspended',
-    registeredAt: '2026-03-10',
-    totalOrders: 12,
-  },
-  {
-    id: '4',
-    name: 'Bali Culture Fest',
-    email: 'contact@balifest.id',
-    role: 'organizer',
-    status: 'active',
-    registeredAt: '2026-04-05',
-  },
-];
-
 export function AdminUserManagement() {
-  const [users, setUsers] = useState<User[]>(mockUsers);
+  const [users, setUsers] = useState<User[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [selectedRole, setSelectedRole] = useState<'all' | 'customer' | 'organizer' | 'admin'>('all');
   const [selectedStatus, setSelectedStatus] = useState<'all' | 'active' | 'suspended' | 'banned'>('all');
+
+  useEffect(() => {
+    const fetchUsers = async () => {
+      setIsLoading(true);
+      try {
+        const res = await api.get('/api/admin/users');
+        if (res.data?.success && res.data?.data?.users) {
+          const apiUsers: User[] = res.data.data.users.map((u: any) => ({
+            id: String(u.id),
+            name: u.name,
+            email: u.email,
+            role: (u.role ? u.role.toLowerCase() : 'customer') as any,
+            status: u.is_active ? 'active' : 'suspended',
+            registeredAt: u.created_at ? new Date(u.created_at).toISOString().split('T')[0] : '-',
+          }));
+          setUsers(apiUsers);
+        }
+      } catch (err) {
+        console.error('Failed to load users from database:', err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchUsers();
+  }, []);
 
   const filteredUsers = users.filter(
     (u) => (selectedRole === 'all' || u.role === selectedRole) && (selectedStatus === 'all' || u.status === selectedStatus)
   );
 
-  const handleSuspend = (id: string) => {
+  const handleSuspend = async (id: string) => {
+    try {
+      await api.patch(`/api/admin/users/${id}/suspend`);
+    } catch (err) {
+      console.warn('API suspend error, updating locally:', err);
+    }
     setUsers(users.map((u) => (u.id === id ? { ...u, status: 'suspended' } : u)));
   };
 
@@ -65,7 +61,12 @@ export function AdminUserManagement() {
     setUsers(users.map((u) => (u.id === id ? { ...u, status: 'banned' } : u)));
   };
 
-  const handleActivate = (id: string) => {
+  const handleActivate = async (id: string) => {
+    try {
+      await api.patch(`/api/admin/users/${id}/activate`);
+    } catch (err) {
+      console.warn('API activate error, updating locally:', err);
+    }
     setUsers(users.map((u) => (u.id === id ? { ...u, status: 'active' } : u)));
   };
 
@@ -116,7 +117,20 @@ export function AdminUserManagement() {
             </tr>
           </thead>
           <tbody>
-            {filteredUsers.map((user) => (
+            {isLoading ? (
+              <tr>
+                <td colSpan={6} style={{ padding: 24, textAlign: 'center', color: '#94a3b8' }}>
+                  Memuat data user dari database...
+                </td>
+              </tr>
+            ) : filteredUsers.length === 0 ? (
+              <tr>
+                <td colSpan={6} style={{ padding: 24, textAlign: 'center', color: '#94a3b8' }}>
+                  Tidak ada user yang ditemukan.
+                </td>
+              </tr>
+            ) : (
+              filteredUsers.map((user) => (
               <tr key={user.id} style={{ borderBottom: '1px solid #334155' }}>
                 <td style={{ padding: 12, color: '#e2e8f0' }}>{user.name}</td>
                 <td style={{ padding: 12, color: '#cbd5e1', fontSize: 13 }}>{user.email}</td>
@@ -186,7 +200,7 @@ export function AdminUserManagement() {
                   </div>
                 </td>
               </tr>
-            ))}
+            )))}
           </tbody>
         </table>
       </div>

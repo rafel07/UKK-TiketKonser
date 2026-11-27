@@ -72,8 +72,8 @@ export function ProtectedRoute({
     return <Navigate to={redirectUrl} replace />;
   }
 
-  // 3. Cek izin Role (Requirement #6, #10, #15, #34)
-  if (allowedRoles && !allowedRoles.includes(user.role)) {
+  // 3. Cek izin Role (ADMIN utama memiliki akses penuh ke seluruh halaman)
+  if (allowedRoles && user.role !== 'ADMIN' && !allowedRoles.includes(user.role)) {
     return (
       <ForbiddenPage
         message={`Peran Anda adalah ${user.role}. Halaman ini hanya untuk pengguna dengan hak akses: ${allowedRoles.join(', ')}.`}

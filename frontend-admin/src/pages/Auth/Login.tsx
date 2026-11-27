@@ -1,7 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { AlertCircle, Shield, UserCheck, User, Sparkles } from 'lucide-react';
+import { AlertCircle, Sparkles } from 'lucide-react';
+import { animate, stagger } from 'animejs';
+import { LiveTimerWidget } from '../../components/Animated/LiveTimerWidget';
+import { FloatingOrbs } from '../../components/Animated/FloatingOrbs';
+import { validateLoginForm, type FieldErrors } from '../../utils/validators';
 import './Auth.css';
 
 export function Login() {
@@ -11,8 +15,28 @@ export function Login() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    // Anime.js Staggered Entrance
+    animate('.auth-card', {
+      opacity: [0, 1],
+      translateY: [24, 0],
+      scale: [0.97, 1],
+      duration: 750,
+      ease: 'outBack(1.3)',
+    });
+
+    animate('.auth-header, .auth-form .form-group, .auth-form button, .auth-card a', {
+      opacity: [0, 1],
+      translateY: [14, 0],
+      delay: stagger(80, { start: 150 }),
+      duration: 600,
+      ease: 'outQuad',
+    });
+  }, []);
 
   // Ambil intent redirect dari URL query (?redirect=...)
   const queryParams = new URLSearchParams(location.search);
@@ -21,10 +45,22 @@ export function Login() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+
+    const errors = validateLoginForm(email, password);
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      animate('.auth-card', {
+        translateX: [-8, 8, -5, 5, 0],
+        duration: 400,
+        ease: 'outQuad',
+      });
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
-      const user = await login(email, password);
+      const user = await login(email.trim(), password);
       const targetRoute = redirectUserByRole(user, redirectParam);
       navigate(targetRoute, { replace: true });
     } catch (err: any) {
@@ -34,25 +70,17 @@ export function Login() {
     }
   };
 
-  const fillQuickDemo = (demoEmail: string, demoPass: string) => {
-    setEmail(demoEmail);
-    setPassword(demoPass);
-    setErrorMsg(null);
-  };
-
   return (
     <div className="auth-container">
-      <div className="auth-split-image" style={{ background: 'linear-gradient(135deg, rgba(10, 25, 47, 0.94) 0%, rgba(30, 58, 138, 0.88) 100%), url("https://images.unsplash.com/photo-1459749411175-04bf5292ceea?q=80&w=1600&auto=format&fit=crop")', backgroundSize: 'cover', backgroundPosition: 'center' }}>
-        <Link to="/" className="artatix-brand" style={{ textDecoration: 'none' }}>
-          <div className="brand-symbol" style={{ width: 44, height: 44, background: 'var(--yellow-400)' }}>
-            <span className="symbol-star" style={{ color: '#0f172a', fontSize: '1.4rem' }}>★</span>
-          </div>
-          <div className="brand-text-wrap">
-            <span className="brand-title" style={{ color: '#ffffff', fontSize: '1.8rem' }}>ARTATIX</span>
-            <span className="brand-subtitle" style={{ color: 'var(--yellow-400)' }}>PREMIUM TICKETING</span>
-          </div>
+      <div className="auth-split-image" style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(135deg, rgba(10, 25, 47, 0.94) 0%, rgba(30, 58, 138, 0.88) 100%), url("https://images.unsplash.com/photo-1459749411175-04bf5292ceea?q=80&w=1600&auto=format&fit=crop")', backgroundSize: 'cover', backgroundPosition: 'center' }}>
+        <FloatingOrbs />
+        <Link to="/" className="concertix-brand" style={{ position: 'relative', zIndex: 2, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 12 }}>
+          <img src="/concertix-icon.png" alt="CONCERTIX" style={{ height: 42, width: 'auto', objectFit: 'contain', display: 'block' }} />
+          <span style={{ fontSize: '1.75rem', fontWeight: 900, letterSpacing: '-0.02em', color: '#ffffff' }}>
+            CONCERT<span style={{ color: '#38bdf8' }}>IX</span>
+          </span>
         </Link>
-        <div className="auth-quote">
+        <div className="auth-quote" style={{ position: 'relative', zIndex: 2 }}>
           <span className="badge badge-yellow" style={{ marginBottom: 12, display: 'inline-flex' }}>
             <Sparkles size={12} /> SATU TIKET RESMI
           </span>
@@ -62,19 +90,20 @@ export function Login() {
           <p style={{ fontSize: '1.05rem', color: '#cbd5e1', lineHeight: 1.6, maxWidth: 480 }}>
             Dapatkan akses instan ke berbagai konser internasional, festival musik tanah air, dan panggung eksklusif di Indonesia.
           </p>
+
+          {/* Anime.js Timer Widget */}
+          <LiveTimerWidget
+            title="FLASH PRESALE COLDPLAY & AMMARUL"
+            subtitle="Promo presale early-bird berakhir dalam:"
+            initialSeconds={16200}
+          />
         </div>
       </div>
       
       <div className="auth-form-wrapper">
         <div className="auth-card" style={{ background: '#ffffff', borderRadius: 24, boxShadow: 'var(--shadow-xl)', border: '1px solid var(--border-light)' }}>
-          <Link to="/" className="artatix-brand mobile-brand" style={{ marginBottom: '1.5rem', display: 'flex' }}>
-            <div className="brand-symbol">
-              <span className="symbol-star">★</span>
-            </div>
-            <div className="brand-text-wrap">
-              <span className="brand-title">ARTATIX</span>
-              <span className="brand-subtitle">TICKETING</span>
-            </div>
+          <Link to="/" className="concertix-brand mobile-brand" style={{ marginBottom: '1.5rem', alignItems: 'center' }}>
+            <img src="/concertix-logo.png" alt="CONCERTIX" style={{ height: 34, width: 'auto', objectFit: 'contain' }} />
           </Link>
 
           <div className="auth-header">
@@ -104,7 +133,7 @@ export function Login() {
             </div>
           )}
 
-          <form className="auth-form" onSubmit={handleLogin}>
+          <form className="auth-form" onSubmit={handleLogin} noValidate>
             <div className="form-group" style={{ marginBottom: 16 }}>
               <label className="form-label">Email Address</label>
               <input
@@ -112,9 +141,17 @@ export function Login() {
                 className="form-control"
                 placeholder="nama@email.com"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }));
+                }}
+                style={fieldErrors.email ? { borderColor: '#ef4444' } : undefined}
               />
+              {fieldErrors.email && (
+                <span style={{ display: 'block', color: '#ef4444', fontSize: '0.78rem', fontWeight: 600, marginTop: 4 }}>
+                  {fieldErrors.email}
+                </span>
+              )}
             </div>
 
             <div className="form-group" style={{ marginBottom: 16 }}>
@@ -124,9 +161,17 @@ export function Login() {
                 className="form-control"
                 placeholder="Masukkan password Anda"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
+                }}
+                style={fieldErrors.password ? { borderColor: '#ef4444' } : undefined}
               />
+              {fieldErrors.password && (
+                <span style={{ display: 'block', color: '#ef4444', fontSize: '0.78rem', fontWeight: 600, marginTop: 4 }}>
+                  {fieldErrors.password}
+                </span>
+              )}
             </div>
             
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
@@ -146,89 +191,28 @@ export function Login() {
             </button>
           </form>
 
-          {/* Quick Demo Fill Buttons for effortless testing */}
-          <div style={{
-            marginTop: '1.25rem',
-            padding: '14px',
-            borderRadius: 14,
-            background: 'var(--bg-card-muted)',
-            border: '1px dashed var(--border-light)',
-          }}>
-            <div style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 8, textAlign: 'center' }}>
-              ⚡ Uji Peran Akun Cepat (1-Click Test)
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
-              <button
-                type="button"
-                onClick={() => fillQuickDemo('user@tixy.com', 'user123')}
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: 3,
-                  padding: '8px 4px',
-                  borderRadius: 8,
-                  border: '1px solid var(--blue-200)',
-                  background: 'var(--blue-50)',
-                  color: 'var(--blue-700)',
-                  fontSize: '0.72rem',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                }}
-              >
-                <User size={14} />
-                <span>USER</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => fillQuickDemo('petugas@tixy.com', 'petugas123')}
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: 3,
-                  padding: '8px 4px',
-                  borderRadius: 8,
-                  border: '1px solid rgba(16, 185, 129, 0.3)',
-                  background: 'var(--success-bg)',
-                  color: 'var(--success)',
-                  fontSize: '0.72rem',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                }}
-              >
-                <UserCheck size={14} />
-                <span>PETUGAS</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => fillQuickDemo('admin@tixy.com', 'admin123')}
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: 3,
-                  padding: '8px 4px',
-                  borderRadius: 8,
-                  border: '1px solid var(--yellow-400)',
-                  background: 'var(--yellow-100)',
-                  color: '#0f172a',
-                  fontSize: '0.72rem',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                }}
-              >
-                <Shield size={14} />
-                <span>ADMIN</span>
-              </button>
-            </div>
+          <div style={{ textAlign: 'center', marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--border-light)' }}>
+            <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: 12 }}>
+              Belum punya akun?
+            </p>
+            <Link
+              to={redirectParam ? `/register?redirect=${encodeURIComponent(redirectParam)}` : '/register'}
+              className="btn btn-outline"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '100%',
+                padding: '0.75rem',
+                fontWeight: 700,
+                fontSize: '0.95rem',
+                borderRadius: 12,
+                textDecoration: 'none'
+              }}
+            >
+              Daftar Akun Sekarang
+            </Link>
           </div>
-
-          <p style={{ textAlign: 'center', marginTop: 20, fontSize: '0.9rem', color: 'var(--text-body)' }}>
-            Belum punya akun? <Link to="/register" style={{ color: 'var(--blue-700)', fontWeight: 800 }}>Daftar sekarang</Link>
-          </p>
         </div>
       </div>
     </div>

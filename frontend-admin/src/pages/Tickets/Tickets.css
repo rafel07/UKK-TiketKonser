@@ -1,9 +1,9 @@
 /* ==========================================================================
-   ARTATIX TICKETS & E-TICKET DETAIL STYLES
+   CONCERTIX TICKETS & E-TICKET DETAIL STYLES
    ========================================================================== */
 
-.artatix-tickets-page,
-.artatix-ticket-detail-page {
+.concertix-tickets-page,
+.concertix-ticket-detail-page {
   padding: 2.5rem 0 5rem;
   background-color: var(--bg-page);
 }
@@ -131,7 +131,7 @@
   gap: 1.5rem;
 }
 
-.artatix-ticket-card {
+.concertix-ticket-card {
   display: grid;
   grid-template-columns: 200px 1fr;
   background: var(--bg-card);
@@ -142,7 +142,7 @@
   transition: all 0.25s;
 }
 
-.artatix-ticket-card:hover {
+.concertix-ticket-card:hover {
   transform: translateY(-4px);
   box-shadow: var(--shadow-xl);
   border-color: var(--blue-200);
@@ -382,7 +382,7 @@
   color: var(--text-muted);
 }
 
-.artatix-ticket-pass {
+.concertix-ticket-pass {
   background: #ffffff;
   border-radius: var(--radius-2xl);
   overflow: hidden;
@@ -615,14 +615,14 @@
   .no-print {
     display: none !important;
   }
-  .artatix-ticket-pass {
+  .concertix-ticket-pass {
     box-shadow: none !important;
     border: 2px solid #000000 !important;
   }
 }
 
 @media (max-width: 991px) {
-  .artatix-ticket-card {
+  .concertix-ticket-card {
     grid-template-columns: 1fr;
   }
   .ticket-poster-side {

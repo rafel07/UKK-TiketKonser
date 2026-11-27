@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Ticket, CreditCard } from 'lucide-react';
+import { Ticket, CreditCard, CheckCircle2 } from 'lucide-react';
 import { TicketStore } from '../../services/ticketStore';
 import type { OrderRecord } from '../../services/ticketStore';
 import { formatIDR } from '../../services/eventData';
@@ -14,7 +14,7 @@ export function OrderHistory() {
 
   return (
     <div style={{ maxWidth: 1100, margin: '0 auto', padding: '2.5rem 1.25rem 5rem' }}>
-      <div className="artatix-card" style={{ padding: '1.75rem 2rem', marginBottom: '2rem' }}>
+      <div className="concertix-card" style={{ padding: '1.75rem 2rem', marginBottom: '2rem' }}>
         <span className="badge badge-yellow" style={{ marginBottom: 6 }}>RIWAYAT PEMESANAN</span>
         <h1 style={{ fontSize: '2rem', fontWeight: 900, margin: '0 0 6px 0', color: 'var(--text-main)' }}>
           Riwayat Transaksi & Pesanan
@@ -25,11 +25,11 @@ export function OrderHistory() {
       </div>
 
       {orders.length === 0 ? (
-        <div className="artatix-card" style={{ padding: '3.5rem 2rem', textAlign: 'center' }}>
+        <div className="concertix-card" style={{ padding: '3.5rem 2rem', textAlign: 'center' }}>
           <CreditCard size={48} color="var(--blue-400)" style={{ margin: '0 auto 1rem' }} />
           <h3>Belum Ada Riwayat Pesanan</h3>
           <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>
-            Ayo jelajahi konser musik dan festival spektakuler di Artatix!
+            Ayo jelajahi konser musik dan festival spektakuler di Concertix!
           </p>
           <Link to="/events" className="btn btn-primary">
             Jelajahi Konser &rarr;
@@ -40,7 +40,7 @@ export function OrderHistory() {
           {orders.map((order) => (
             <div
               key={order.id}
-              className="artatix-card"
+              className="concertix-card"
               style={{ padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1rem', borderLeft: '4px solid var(--blue-700)' }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
@@ -53,8 +53,8 @@ export function OrderHistory() {
                   </span>
                 </div>
 
-                <span className={`badge ${order.paymentStatus === 'VERIFIED' ? 'badge-green' : 'badge-yellow'}`}>
-                  {order.paymentStatus === 'VERIFIED' ? '✓ Pembayaran Lunas' : 'Menunggu Pembayaran'}
+                <span className={`badge ${order.paymentStatus === 'VERIFIED' ? 'badge-green' : 'badge-yellow'}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  {order.paymentStatus === 'VERIFIED' ? <><CheckCircle2 size={13} /> Pembayaran Lunas</> : 'Menunggu Pembayaran'}
                 </span>
               </div>
 

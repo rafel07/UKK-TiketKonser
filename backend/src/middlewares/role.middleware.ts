@@ -25,6 +25,11 @@ export const authorize = (...roles: string[]) => {
 
     const userRole = normalizeRoleName(req.user.role);
 
+    // ADMIN utama selalu memiliki akses penuh ke seluruh endpoint
+    if (userRole === 'ADMIN') {
+      return next();
+    }
+
     if (!allowedNormalized.includes(userRole)) {
       return next(
         new AppError(

@@ -48,7 +48,7 @@ export function Regions() {
           <Link
             key={cat.id}
             to={`/events?category=${encodeURIComponent(cat.id)}`}
-            className="artatix-card"
+            className="concertix-card"
             style={{
               padding: '1.75rem',
               borderRadius: 20,
@@ -88,7 +88,7 @@ export function Regions() {
           <Link
             key={city}
             to={`/events?city=${encodeURIComponent(city)}`}
-            className="artatix-card"
+            className="concertix-card"
             style={{
               padding: '1.25rem',
               display: 'flex',

@@ -12,6 +12,7 @@ import {
 } from '../controllers/order.controller';
 import { authenticate } from '../middlewares/auth.middleware';
 import { authorize } from '../middlewares/role.middleware';
+import { checkoutRateLimiter } from '../middlewares/rate-limit.middleware';
 import { validate } from '../middlewares/validation.middleware';
 import { createOrderSchema } from '../schemas/order.schema';
 import { env } from '../config/env';
@@ -56,17 +57,18 @@ const upload = multer({
 
 // ─── Routes ──────────────────────────────────────────────────────────────────
 
-// POST /api/orders — Customer only
+// POST /api/orders — Customer / User only (rate limited)
 router.post(
   '/',
   authenticate,
-  authorize('CUSTOMER'),
+  authorize('USER', 'CUSTOMER'),
+  checkoutRateLimiter,
   validate(createOrderSchema),
   createOrder
 );
 
-// GET /api/orders/my — Customer only (HARUS di atas /:id agar tidak konflik)
-router.get('/my', authenticate, authorize('CUSTOMER'), getMyOrders);
+// GET /api/orders/my — Customer / User only (HARUS di atas /:id agar tidak konflik)
+router.get('/my', authenticate, authorize('USER', 'CUSTOMER'), getMyOrders);
 
 // GET /api/orders — Admin only
 router.get('/', authenticate, authorize('ADMIN'), getAllOrders);

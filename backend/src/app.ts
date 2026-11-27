@@ -15,16 +15,31 @@ import organizerRoutes from './routes/organizer.routes';
 import adminRoutes from './routes/admin.routes';
 import dashboardRoutes from './routes/dashboard.routes';
 import venueRoutes from './routes/venue.routes';
-import gateRoutes from './routes/gate.routes';
 import ticketRoutes from './routes/ticket.routes';
 import checkinRoutes from './routes/checkin.routes';
+import concertRoutes from './routes/concert.routes';
 
 
 const app = express();
 
 // ─── Middleware Global ───────────────────────────────────────────────────────
 app.use(cors({
-  origin: env.CORS_ORIGIN,
+  origin: (origin, callback) => {
+    // izinkan requests tanpa origin (seperti mobile app native, curl, postman)
+    if (!origin) return callback(null, true);
+    // izinkan frontend web, mobile web, dan device lokal
+    if (
+      origin.includes('localhost') ||
+      origin.includes('127.0.0.1') ||
+      origin.includes('10.0.2.2') ||
+      origin.includes('192.168.') ||
+      origin === env.CORS_ORIGIN ||
+      env.NODE_ENV === 'development'
+    ) {
+      return callback(null, true);
+    }
+    return callback(new Error('Not allowed by CORS'));
+  },
   credentials: true,
 }));
 
@@ -47,13 +62,13 @@ app.get('/health', (_req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/artists', artistRoutes);
 app.use('/api/events', eventRoutes);
+app.use('/api/concerts', concertRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/organizers', organizerRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/venues', venueRoutes);
-app.use('/api/gates', gateRoutes);
 app.use('/api/tickets', ticketRoutes);
 app.use('/api/checkins', checkinRoutes);
 app.use('/api/dashboard', dashboardRoutes);

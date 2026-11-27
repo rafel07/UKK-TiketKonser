@@ -29,7 +29,7 @@ export function NotFoundPage() {
           <Link to={targetDashboard} className="btn btn-warning" style={{ fontWeight: 700 }}>
             <Home size={16} /> Ke Dashboard
           </Link>
-          <Link to="/" className="btn btn-secondary">
+          <Link to="/landingpage" className="btn btn-secondary">
             <ArrowLeft size={16} /> Beranda
           </Link>
         </div>

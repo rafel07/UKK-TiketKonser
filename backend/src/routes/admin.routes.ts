@@ -12,6 +12,13 @@ import {
   getAllStaff,
   assignStaffToEvent,
   getEventStaff,
+  verifyManualOrder,
+  refundTicket,
+  cancelEvent,
+  getEventAnalytics,
+  resetStaffPassword,
+  setStaffStatus,
+  getScanLogs,
 } from '../controllers/admin.controller';
 import { authenticate } from '../middlewares/auth.middleware';
 import { authorize } from '../middlewares/role.middleware';
@@ -56,5 +63,18 @@ router.post('/events/:eventId/staff', authenticate, authorize('ADMIN'), assignSt
 
 // GET /api/admin/events/:eventId/staff — Daftar Petugas yang Ditugaskan
 router.get('/events/:eventId/staff', authenticate, authorize('ADMIN'), getEventStaff);
+
+// PATCH /api/admin/staff/:staffId/reset-password — Reset password petugas
+router.patch('/staff/:staffId/reset-password', authenticate, authorize('ADMIN'), resetStaffPassword);
+
+// PATCH /api/admin/staff/:staffId/status — Aktifkan / nonaktifkan petugas
+router.patch('/staff/:staffId/status', authenticate, authorize('ADMIN'), setStaffStatus);
+
+// ─── Order, Ticket Refund, Event Cancel & Scan Logs (Admin) ───────────
+router.post('/orders/:orderId/verify-manual', authenticate, authorize('ADMIN'), verifyManualOrder);
+router.post('/tickets/:ticketId/refund', authenticate, authorize('ADMIN'), refundTicket);
+router.post('/events/:eventId/cancel', authenticate, authorize('ADMIN'), cancelEvent);
+router.get('/events/:eventId/analytics', authenticate, authorize('ADMIN'), getEventAnalytics);
+router.get('/scan-logs', authenticate, authorize('ADMIN'), getScanLogs);
 
 export default router;

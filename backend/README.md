@@ -6,8 +6,7 @@ Backend REST API untuk Aplikasi Pemesanan Tiket Konser — UKK RPL Tahun Pelajar
 
 - **Runtime**: Node.js + TypeScript
 - **Framework**: Express.js
-- **ORM**: Prisma
-- **Database**: MySQL
+- **Database**: MySQL dengan query SQL langsung melalui `mysql2`
 - **Auth**: JWT + bcryptjs
 - **Validation**: Zod
 - **Upload**: Multer
@@ -27,45 +26,41 @@ npm install
 
 Salin `.env.example` ke `.env` dan sesuaikan:
 
-```bash
-cp .env.example .env
+Di Windows Command Prompt:
+
+```cmd
+copy .env.example .env
 ```
 
 Isi file `.env`:
 
 ```env
-DATABASE_URL="mysql://root:password@localhost:3306/ukk_tiket_konser"
+DATABASE_URL="mysql://root:@localhost:3306/concert_ticket_db"
 JWT_SECRET="ganti-dengan-string-panjang-dan-aman"
 JWT_EXPIRES_IN="7d"
 PORT=3000
-CORS_ORIGIN="http://localhost:5173"
+CORS_ORIGIN="http://localhost:1000"
 ```
 
-### 3. Buat Database MySQL
+### 3. Buat database dan tabel
 
-```sql
-CREATE DATABASE ukk_tiket_konser CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+Jalankan MySQL dari Laragon terlebih dahulu, lalu dari folder `backend` jalankan:
+
+```cmd
+npm run db:schema
 ```
 
-### 4. Jalankan Migration
+Perintah ini menjalankan `database/schema.sql`, yang membuat database `concert_ticket_db` sekaligus tabel-tabelnya. **Perhatian:** schema tersebut memakai `DROP DATABASE IF EXISTS`; jalankan hanya untuk instalasi database kosong karena akan menghapus database `concert_ticket_db` beserta datanya bila sudah ada.
+
+Backend memakai query SQL langsung melalui `mysql2`, bukan Prisma, Sequelize, atau TypeORM. Karena itu tidak ada langkah generate ORM client; pembuatan tabel dilakukan langsung dari file SQL.
+
+### 4. Isi data awal
 
 ```bash
-npx prisma migrate dev --name init
+npm run db:seed
 ```
 
-### 5. Generate Prisma Client
-
-```bash
-npx prisma generate
-```
-
-### 6. Seed Data
-
-```bash
-npm run prisma:seed
-```
-
-### 7. Jalankan Server
+### 5. Jalankan Server
 
 ```bash
 npm run dev

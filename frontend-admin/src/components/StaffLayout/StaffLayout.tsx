@@ -26,13 +26,15 @@ export function StaffLayout() {
       <header className="staff-header glass">
         <div className="staff-header-inner">
           <div className="staff-brand">
-            <Link to="/staff" className="brand-logo" style={{ textDecoration: 'none' }}>
-              <div className="logo-icon-wrapper staff-badge-icon" style={{ background: 'var(--yellow-400)', width: 36, height: 36, borderRadius: 10, display: 'grid', placeItems: 'center' }}>
-                <QrCode size={20} color="#0f172a" />
-              </div>
+            <Link to="/staff" className="brand-logo" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
+              <img
+                src="/concertix-icon.png"
+                alt="CONCERTIX"
+                style={{ width: 36, height: 36, objectFit: 'contain' }}
+              />
               <div>
                 <span style={{ fontSize: '1.35rem', fontWeight: 900, color: '#ffffff', letterSpacing: '-0.02em', marginLeft: 8 }}>
-                  ARTATIX <span style={{ fontSize: '0.75rem', color: 'var(--yellow-400)', textTransform: 'uppercase', letterSpacing: 1, fontWeight: 800 }}>Gate Staff</span>
+                  CONCERTIX <span style={{ fontSize: '0.75rem', color: 'var(--yellow-400)', textTransform: 'uppercase', letterSpacing: 1, fontWeight: 800 }}>Gate Staff</span>
                 </span>
               </div>
             </Link>

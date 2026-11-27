@@ -12,21 +12,22 @@ import {
 } from '../controllers/event.controller';
 import { authenticate } from '../middlewares/auth.middleware';
 import { authorize } from '../middlewares/role.middleware';
+import { publicRateLimiter } from '../middlewares/rate-limit.middleware';
 import { validate } from '../middlewares/validation.middleware';
 import { createEventSchema, updateEventSchema } from '../schemas/event.schema';
 
 const router = Router();
 
-// GET /api/events — Public
-router.get('/', getAllEvents);
+// GET /api/events — Public (rate limited)
+router.get('/', publicRateLimiter, getAllEvents);
 
 // Specific routes must be registered before /:id.
-router.get('/search', searchEvents);
-router.get('/upcoming', getUpcomingEvents);
-router.get('/featured', getFeaturedEvents);
+router.get('/search', publicRateLimiter, searchEvents);
+router.get('/upcoming', publicRateLimiter, getUpcomingEvents);
+router.get('/featured', publicRateLimiter, getFeaturedEvents);
 
-// GET /api/events/:id — Public
-router.get('/:id', getEventById);
+// GET /api/events/:id — Public (rate limited)
+router.get('/:id', publicRateLimiter, getEventById);
 
 // POST /api/events — Admin or Organizer
 router.post('/', authenticate, authorize('ADMIN', 'ORGANIZER'), validate(createEventSchema), createEvent);

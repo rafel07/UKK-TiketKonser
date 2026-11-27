@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Ticket, ShieldCheck, CheckCircle2, Plus, Minus, ArrowRight } from 'lucide-react';
+import { ArrowLeft, Ticket, ShieldCheck, CheckCircle2, Plus, Minus, ArrowRight, Flame } from 'lucide-react';
 import { INITIAL_EVENTS, formatIDR } from '../../services/eventData';
 import type { EventItem } from '../../services/eventData';
 import { useAuth } from '../../context/AuthContext';
@@ -58,7 +58,7 @@ export function TicketSelection() {
       serviceFee,
       grandTotal,
     };
-    localStorage.setItem('artatix_current_booking', JSON.stringify(bookingPayload));
+    localStorage.setItem('concertix_current_booking', JSON.stringify(bookingPayload));
 
     if (!user) {
       navigate(`/login?redirect=${encodeURIComponent('/checkout')}`);
@@ -75,7 +75,7 @@ export function TicketSelection() {
       </Link>
 
       {/* Progress Steps Header */}
-      <div className="artatix-card" style={{ padding: '1.25rem 2rem', marginBottom: '2rem' }}>
+      <div className="concertix-card" style={{ padding: '1.25rem 2rem', marginBottom: '2rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
             <span className="badge badge-yellow" style={{ marginBottom: 6 }}>LANGKAH 1 DARI 3</span>
@@ -104,7 +104,7 @@ export function TicketSelection() {
             return (
               <div
                 key={cat.id}
-                className="artatix-card"
+                className="concertix-card"
                 style={{
                   padding: '1.5rem',
                   border: count > 0 ? '2px solid var(--blue-600)' : '1px solid var(--border-light)',
@@ -146,7 +146,7 @@ export function TicketSelection() {
                   {isSoldOut ? (
                     <span className="badge badge-red">Habis Terjual</span>
                   ) : available <= 30 ? (
-                    <span className="badge badge-red">🔥 Sisa {available} tiket</span>
+                    <span className="badge badge-red" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Flame size={13} /> Sisa {available} tiket</span>
                   ) : (
                     <span className="badge badge-green">Tersedia</span>
                   )}
@@ -166,7 +166,7 @@ export function TicketSelection() {
         </div>
 
         {/* Order Summary Box */}
-        <div className="artatix-card" style={{ padding: '1.75rem', position: 'sticky', top: 90 }}>
+        <div className="concertix-card" style={{ padding: '1.75rem', position: 'sticky', top: 90 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
             <Ticket size={20} color="var(--blue-700)" />
             <h3 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0 }}>Ringkasan Pesanan</h3>
@@ -211,7 +211,7 @@ export function TicketSelection() {
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: '0.775rem', color: 'var(--text-muted)', marginTop: 12 }}>
             <ShieldCheck size={15} color="#10b981" />
-            <span>Garansi Tiket Resmi 100% Artatix</span>
+            <span>Garansi Tiket Resmi 100% Concertix</span>
           </div>
         </div>
       </div>

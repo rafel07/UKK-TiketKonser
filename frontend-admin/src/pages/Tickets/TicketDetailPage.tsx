@@ -7,7 +7,8 @@ import {
   CheckCircle2,
   Ticket,
   AlertCircle,
-  QrCode
+  QrCode,
+  Star
 } from 'lucide-react';
 import './Tickets.css';
 import { TicketStore } from '../../services/ticketStore';
@@ -60,7 +61,7 @@ export function TicketDetailPage() {
         const localCheck = TicketStore.validateTicketQR(ticket.qrToken);
         setValidationResult({
           valid: localCheck.valid,
-          source: 'Artatix Cryptographic Check',
+          source: 'Concertix Cryptographic Check',
           message: localCheck.message,
         });
       }
@@ -70,7 +71,7 @@ export function TicketDetailPage() {
   };
 
   return (
-    <div className="artatix-ticket-detail-page">
+    <div className="concertix-ticket-detail-page">
       <div className="ticket-detail-container">
         {/* Top Actions Bar (No Print) */}
         <div className="ticket-top-nav no-print">
@@ -99,8 +100,8 @@ export function TicketDetailPage() {
           </div>
         )}
 
-        {/* Artatix Digital E-Ticket Pass (Printable Pass) */}
-        <div className="artatix-ticket-pass ticket-pass">
+        {/* Concertix Digital E-Ticket Pass (Printable Pass) */}
+        <div className="concertix-ticket-pass ticket-pass">
           {/* Perforation Cutouts */}
           <div className="ticket-notch-left"></div>
           <div className="ticket-notch-right"></div>
@@ -111,11 +112,11 @@ export function TicketDetailPage() {
             <div className="pass-header-content">
               <div className="pass-brand-row">
                 <div className="pass-brand">
-                  <span className="brand-star">★</span>
-                  <strong>ARTATIX CONCERT PASS</strong>
+                  <Star size={14} fill="currentColor" className="brand-star" />
+                  <strong>CONCERTIX CONCERT PASS</strong>
                 </div>
-                <span className={`pass-status-pill ${ticket.status === 'VALID' ? 'valid' : 'used'}`}>
-                  {ticket.status === 'VALID' ? '✓ TIKET RESMI VALID' : 'SUDAH DIGUNAKAN'}
+                <span className={`pass-status-pill ${ticket.status === 'VALID' ? 'valid' : 'used'}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  {ticket.status === 'VALID' ? <><CheckCircle2 size={13} /> TIKET RESMI VALID</> : 'SUDAH DIGUNAKAN'}
                 </span>
               </div>
 
@@ -201,7 +202,7 @@ export function TicketDetailPage() {
 
                 <div className="verification-notes">
                   <p>
-                    <ShieldCheck size={14} color="#10b981" /> E-Ticket ini sah diterbitkan oleh sistem Artatix. Tunjukkan QR Code pada layar HP atau cetak di kertas A4 saat verifikasi di gerbang masuk konser.
+                    <ShieldCheck size={14} color="#10b981" /> E-Ticket ini sah diterbitkan oleh sistem Concertix. Tunjukkan QR Code pada layar HP atau cetak di kertas A4 saat verifikasi di gerbang masuk konser.
                   </p>
                 </div>
               </div>

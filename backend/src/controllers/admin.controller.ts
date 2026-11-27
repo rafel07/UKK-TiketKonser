@@ -13,6 +13,15 @@ import {
   assignStaffToEventService,
   getEventStaffAssignmentsService,
 } from '../services/admin.service';
+import {
+  verifyManualPaymentAndIssueTicketsService,
+  refundTicketService,
+  cancelEventAndFlagOrdersService,
+  getAdminEventAnalyticsService,
+  resetStaffPasswordService,
+  setStaffActiveStatusService,
+  getAdminScanLogsService,
+} from '../services/admin-ops.service';
 import { sendSuccess } from '../utils/response';
 
 // GET /api/admin/events/pending — Get pending events for approval
@@ -208,6 +217,116 @@ export const getEventStaff = async (
     const eventId = parseInt(req.params.eventId, 10);
     const staff = await getEventStaffAssignmentsService(eventId);
     sendSuccess(res, 'Petugas yang ditugaskan berhasil diambil', staff);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// POST /api/admin/orders/:orderId/verify-manual
+export const verifyManualOrder = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const orderId = parseInt(req.params.orderId, 10);
+    const result = await verifyManualPaymentAndIssueTicketsService(orderId);
+    sendSuccess(res, 'Pembayaran berhasil diverifikasi dan tiket diterbitkan', result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// POST /api/admin/tickets/:ticketId/refund
+export const refundTicket = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const ticketId = parseInt(req.params.ticketId, 10);
+    const { reason, restoreStock = true } = req.body;
+    const result = await refundTicketService(ticketId, reason, Boolean(restoreStock));
+    sendSuccess(res, 'Tiket berhasil dibatalkan / direfund', result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// POST /api/admin/events/:eventId/cancel
+export const cancelEvent = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const eventId = parseInt(req.params.eventId, 10);
+    const { reason } = req.body;
+    const result = await cancelEventAndFlagOrdersService(eventId, reason);
+    sendSuccess(res, 'Event dibatalkan dan order terkait ditandai untuk refund', result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// GET /api/admin/events/:eventId/analytics
+export const getEventAnalytics = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const eventId = parseInt(req.params.eventId, 10);
+    const result = await getAdminEventAnalyticsService(eventId);
+    sendSuccess(res, 'Analitik event berhasil diambil', result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// PATCH /api/admin/staff/:staffId/reset-password
+export const resetStaffPassword = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const staffId = parseInt(req.params.staffId, 10);
+    const { newPassword } = req.body;
+    const result = await resetStaffPasswordService(staffId, newPassword);
+    sendSuccess(res, result.message, result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// PATCH /api/admin/staff/:staffId/status
+export const setStaffStatus = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const staffId = parseInt(req.params.staffId, 10);
+    const { isActive } = req.body;
+    const result = await setStaffActiveStatusService(staffId, Boolean(isActive));
+    sendSuccess(res, 'Status petugas berhasil diperbarui', result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// GET /api/admin/scan-logs
+export const getScanLogs = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const eventId = req.query.eventId ? parseInt(String(req.query.eventId), 10) : undefined;
+    const limit = req.query.limit ? parseInt(String(req.query.limit), 10) : 100;
+    const logs = await getAdminScanLogsService(eventId, limit);
+    sendSuccess(res, 'Log scan berhasil diambil', logs);
   } catch (error) {
     next(error);
   }

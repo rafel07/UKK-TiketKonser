@@ -24,7 +24,7 @@ export function Checkout() {
   // Load current booking payload from localStorage or fallback to default
   const [bookingData] = useState<any>(() => {
     try {
-      const stored = localStorage.getItem('artatix_current_booking');
+      const stored = localStorage.getItem('concertix_current_booking');
       if (stored) return JSON.parse(stored);
     } catch (e) {}
     // Fallback if accessed directly
@@ -56,8 +56,8 @@ export function Checkout() {
   const [attendeeId, setAttendeeId] = useState('3171012908950001');
 
   // Voucher
-  const [voucherInput, setVoucherInput] = useState('ARTATIXFIRST');
-  const [appliedVoucher, setAppliedVoucher] = useState('ARTATIXFIRST');
+  const [voucherInput, setVoucherInput] = useState('CONCERTIXFIRST');
+  const [appliedVoucher, setAppliedVoucher] = useState('CONCERTIXFIRST');
   const [discountAmount, setDiscountAmount] = useState(100000);
   const [voucherError, setVoucherError] = useState<string | null>(null);
   const [voucherSuccess, setVoucherSuccess] = useState<string | null>('Diskon Rp 100.000 berhasil diterapkan!');
@@ -78,10 +78,10 @@ export function Checkout() {
     setVoucherSuccess(null);
 
     const code = voucherInput.trim().toUpperCase();
-    if (code === 'ARTATIXFIRST') {
-      setAppliedVoucher('ARTATIXFIRST');
+    if (code === 'CONCERTIXFIRST') {
+      setAppliedVoucher('CONCERTIXFIRST');
       setDiscountAmount(100000);
-      setVoucherSuccess('Voucher ARTATIXFIRST aktif! Potongan Rp 100.000.');
+      setVoucherSuccess('Voucher CONCERTIXFIRST aktif! Potongan Rp 100.000.');
     } else if (code === 'KONSERHEMAT') {
       setAppliedVoucher('KONSERHEMAT');
       setDiscountAmount(50000);
@@ -175,10 +175,10 @@ export function Checkout() {
   };
 
   return (
-    <div className="artatix-checkout-page">
+    <div className="concertix-checkout-page">
       <div className="checkout-container">
         {/* Progress Breadcrumbs */}
-        <div className="checkout-progress-bar artatix-card">
+        <div className="checkout-progress-bar concertix-card">
           <Link to={`/events/${bookingData.eventId}`} className="back-btn">
             <ArrowLeft size={16} /> Ubah Tiket
           </Link>
@@ -196,7 +196,7 @@ export function Checkout() {
             {/* Left Column: Buyer Info & Payment Options */}
             <div className="checkout-left-column">
               {/* Card 1: Data Pemesan */}
-              <div className="artatix-card form-section-card">
+              <div className="concertix-card form-section-card">
                 <div className="section-title-wrap">
                   <span className="step-badge">1</span>
                   <div>
@@ -257,7 +257,7 @@ export function Checkout() {
               </div>
 
               {/* Card 2: Data Pengunjung / Pemegang Tiket */}
-              <div className="artatix-card form-section-card">
+              <div className="concertix-card form-section-card">
                 <div className="section-title-wrap">
                   <span className="step-badge">2</span>
                   <div>
@@ -300,7 +300,7 @@ export function Checkout() {
               </div>
 
               {/* Card 3: Metode Pembayaran (Midtrans Snap) */}
-              <div className="artatix-card form-section-card">
+              <div className="concertix-card form-section-card">
                 <div className="section-title-wrap">
                   <span className="step-badge">3</span>
                   <div>
@@ -426,7 +426,7 @@ export function Checkout() {
                   />
                   <span>
                     Saya menyatakan data yang saya isi telah benar, dan saya menyetujui seluruh{' '}
-                    <a href="/#terms" target="_blank" rel="noreferrer">Syarat & Ketentuan Pembelian Tiket Konser Artatix</a>.
+                    <a href="/#terms" target="_blank" rel="noreferrer">Syarat & Ketentuan Pembelian Tiket Konser Concertix</a>.
                   </span>
                 </label>
               </div>
@@ -434,7 +434,7 @@ export function Checkout() {
 
             {/* Right Column: Sticky Order Summary & Voucher */}
             <div className="checkout-right-column">
-              <div className="artatix-card summary-card-sticky">
+              <div className="concertix-card summary-card-sticky">
                 {/* Event Mini Card */}
                 <div className="event-compact-card">
                   <img src={bookingData.posterImage} alt={bookingData.eventTitle} className="mini-poster" />

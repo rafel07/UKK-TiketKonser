@@ -72,7 +72,7 @@ export function EventsPage() {
       </div>
 
       {/* Filter Card */}
-      <div className="artatix-card" style={{ padding: '1.5rem', marginBottom: '2.5rem', background: 'var(--bg-card)' }}>
+      <div className="concertix-card" style={{ padding: '1.5rem', marginBottom: '2.5rem', background: 'var(--bg-card)' }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr auto', gap: '1rem', alignItems: 'center' }}>
           {/* Search text */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--bg-card-muted)', borderRadius: 12, padding: '0.65rem 1rem', border: '1px solid var(--border-light)' }}>
@@ -144,7 +144,7 @@ export function EventsPage() {
 
       {/* Cards Grid */}
       {filteredEvents.length === 0 ? (
-        <div className="artatix-card" style={{ padding: '4rem 2rem', textAlign: 'center' }}>
+        <div className="concertix-card" style={{ padding: '4rem 2rem', textAlign: 'center' }}>
           <Music size={48} color="var(--blue-400)" style={{ margin: '0 auto 1rem' }} />
           <h3>Tidak Ada Konser yang Sesuai</h3>
           <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>
@@ -155,9 +155,9 @@ export function EventsPage() {
           </button>
         </div>
       ) : (
-        <div className="artatix-event-cards-grid">
+        <div className="concertix-event-cards-grid">
           {filteredEvents.map((event) => (
-            <div key={event.id} className="artatix-event-card">
+            <div key={event.id} className="concertix-event-card">
               <Link to={`/events/${event.id}`} className="card-poster-wrapper">
                 <img src={event.posterImage} alt={event.title} className="card-poster-img" />
                 <div className="poster-overlay-gradient"></div>

@@ -1,4 +1,4 @@
-// Artatix Order, E-Ticket & Midtrans Payment Store
+// Concertix Order, E-Ticket & Midtrans Payment Store
 import type { EventItem } from './eventData';
 
 export interface TicketOrderItem {
@@ -19,6 +19,7 @@ export interface BuyerInfo {
 export interface OrderRecord {
   id: string; // e.g. ORD-2026-94812
   orderCode: string;
+  userId?: string | number;
   eventId: string;
   eventTitle: string;
   eventDate: string;
@@ -47,6 +48,7 @@ export interface OrderRecord {
 export interface ETicket {
   id: string; // e.g. TIX-2026-X7712
   ticketCode: string;
+  userId?: string | number;
   orderId: string;
   orderCode: string;
   eventId: string;
@@ -68,158 +70,62 @@ export interface ETicket {
   usedAt?: string;
 }
 
-const STORAGE_ORDERS_KEY = 'artatix_orders_v2';
-const STORAGE_TICKETS_KEY = 'artatix_etickets_v2';
+const STORAGE_ORDERS_KEY = 'concertix_orders_v3';
+const STORAGE_TICKETS_KEY = 'concertix_etickets_v3';
 
-// Built-in initial sample tickets so user dashboard & tickets page look rich right away
-const INITIAL_ETICKETS: ETicket[] = [
-  {
-    id: 'TIX-2026-COLD-01',
-    ticketCode: 'TIX-2026-COLD-01',
-    orderId: 'ORD-2026-1001',
-    orderCode: 'ORD-2026-1001',
-    eventId: '1',
-    eventTitle: 'Coldplay: Music of the Spheres World Tour Jakarta',
-    eventDate: '15 November 2026',
-    eventTime: '20:00 WIB',
-    venueName: 'Gelora Bung Karno Stadium, Jakarta',
-    posterImage: 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?q=80&w=1000&auto=format&fit=crop',
-    categoryName: 'Festival (Free Standing)',
-    price: 3500000,
-    holderName: 'Nadindra Putra',
-    holderEmail: 'user@tixy.com',
-    holderIdNumber: '3171012908950001',
-    seatOrZone: 'Zone Green - Front Stage',
-    gateEntrance: 'Gate 4 - Plaza Barat GBK',
-    qrToken: 'ARTX:TIX-2026-COLD-01:1731675600:7f8a9b2c3d4e5f6',
-    status: 'VALID',
-    createdAt: new Date(Date.now() - 86400000 * 3).toISOString(),
-  },
-  {
-    id: 'TIX-2026-DWP-02',
-    ticketCode: 'TIX-2026-DWP-02',
-    orderId: 'ORD-2026-1002',
-    orderCode: 'ORD-2026-1002',
-    eventId: '2',
-    eventTitle: 'Djakarta Warehouse Project 2026 (DWP Fest)',
-    eventDate: '11 - 13 Desember 2026',
-    eventTime: '16:00 WIB - Late',
-    venueName: 'JIExpo Kemayoran, Jakarta',
-    posterImage: 'https://images.unsplash.com/photo-1470229722913-7c092db62220?q=80&w=1000&auto=format&fit=crop',
-    categoryName: 'GA Early Entry 3-Day Pass',
-    price: 1650000,
-    holderName: 'Nadindra Putra',
-    holderEmail: 'user@tixy.com',
-    holderIdNumber: '3171012908950001',
-    seatOrZone: 'All Stages Access',
-    gateEntrance: 'Gate B - Hall D Entrance',
-    qrToken: 'ARTX:TIX-2026-DWP-02:1733914800:1a2b3c4d5e6f7a8',
-    status: 'VALID',
-    createdAt: new Date(Date.now() - 86400000 * 7).toISOString(),
-  },
-  {
-    id: 'TIX-2025-LARA-03',
-    ticketCode: 'TIX-2025-LARA-03',
-    orderId: 'ORD-2025-0994',
-    orderCode: 'ORD-2025-0994',
-    eventId: '5',
-    eventTitle: 'Synchronize Fest 2025',
-    eventDate: '04 Oktober 2025',
-    eventTime: '15:00 WIB',
-    venueName: 'Gambir Expo Kemayoran, Jakarta',
-    posterImage: 'https://images.unsplash.com/photo-1465847899084-d164df4dedc6?q=80&w=1000&auto=format&fit=crop',
-    categoryName: 'Daily Pass (Sabtu)',
-    price: 450000,
-    holderName: 'Nadindra Putra',
-    holderEmail: 'user@tixy.com',
-    holderIdNumber: '3171012908950001',
-    seatOrZone: 'General Stage',
-    gateEntrance: 'Gate 2',
-    qrToken: 'ARTX:TIX-2025-LARA-03:1696417200:3c4d5e6f7a8b9c0',
-    status: 'USED',
-    createdAt: new Date(Date.now() - 86400000 * 365).toISOString(),
-    usedAt: new Date(Date.now() - 86400000 * 365 + 3600000).toISOString(),
-  }
-];
+interface StoredAuthUser {
+  id?: string | number;
+  email?: string;
+  role?: string;
+}
 
-const INITIAL_ORDERS: OrderRecord[] = [
-  {
-    id: 'ORD-2026-1001',
-    orderCode: 'ORD-2026-1001',
-    eventId: '1',
-    eventTitle: 'Coldplay: Music of the Spheres World Tour Jakarta',
-    eventDate: '15 November 2026',
-    eventTime: '20:00 WIB',
-    venueName: 'Gelora Bung Karno Stadium, Jakarta',
-    posterImage: 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?q=80&w=1000&auto=format&fit=crop',
-    buyer: {
-      fullName: 'Nadindra Putra',
-      email: 'user@tixy.com',
-      phoneNumber: '081234567890',
-      identityNumber: '3171012908950001',
-    },
-    items: [
-      { categoryId: 102, categoryName: 'Festival (Free Standing)', price: 3500000, quantity: 1, subtotal: 3500000 },
-    ],
-    subtotal: 3500000,
-    serviceFee: 50000,
-    discount: 100000,
-    voucherCode: 'ARTATIXFIRST',
-    totalAmount: 3450000,
-    paymentMethod: 'BCA Virtual Account',
-    paymentGateway: 'MIDTRANS',
-    paymentStatus: 'VERIFIED',
-    orderStatus: 'COMPLETED',
-    transactionId: 'TRX-MID-992144',
-    createdAt: new Date(Date.now() - 86400000 * 3).toISOString(),
-    expiresAt: new Date(Date.now() - 86400000 * 3 + 900000).toISOString(),
-    paidAt: new Date(Date.now() - 86400000 * 3 + 300000).toISOString(),
-  },
-  {
-    id: 'ORD-2026-1002',
-    orderCode: 'ORD-2026-1002',
-    eventId: '2',
-    eventTitle: 'Djakarta Warehouse Project 2026 (DWP Fest)',
-    eventDate: '11 - 13 Desember 2026',
-    eventTime: '16:00 WIB - Late',
-    venueName: 'JIExpo Kemayoran, Jakarta',
-    posterImage: 'https://images.unsplash.com/photo-1470229722913-7c092db62220?q=80&w=1000&auto=format&fit=crop',
-    buyer: {
-      fullName: 'Nadindra Putra',
-      email: 'user@tixy.com',
-      phoneNumber: '081234567890',
-      identityNumber: '3171012908950001',
-    },
-    items: [
-      { categoryId: 203, categoryName: 'GA Early Entry 3-Day Pass', price: 1650000, quantity: 1, subtotal: 1650000 },
-    ],
-    subtotal: 1650000,
-    serviceFee: 35000,
-    discount: 0,
-    totalAmount: 1685000,
-    paymentMethod: 'QRIS',
-    paymentGateway: 'MIDTRANS',
-    paymentStatus: 'VERIFIED',
-    orderStatus: 'COMPLETED',
-    transactionId: 'TRX-MID-881249',
-    createdAt: new Date(Date.now() - 86400000 * 7).toISOString(),
-    expiresAt: new Date(Date.now() - 86400000 * 7 + 900000).toISOString(),
-    paidAt: new Date(Date.now() - 86400000 * 7 + 120000).toISOString(),
+function getCurrentAuthUser(): StoredAuthUser | null {
+  try {
+    const raw = localStorage.getItem('tixy_user');
+    if (!raw) return null;
+    return JSON.parse(raw) as StoredAuthUser;
+  } catch {
+    return null;
   }
-];
+}
+
+function readAllOrders(): OrderRecord[] {
+  try {
+    const data = localStorage.getItem(STORAGE_ORDERS_KEY);
+    if (data) return JSON.parse(data);
+  } catch (e) {
+    console.warn('Failed reading orders from storage', e);
+  }
+  return [];
+}
+
+function readAllETickets(): ETicket[] {
+  try {
+    const data = localStorage.getItem(STORAGE_TICKETS_KEY);
+    if (data) return JSON.parse(data);
+  } catch (e) {
+    console.warn('Failed reading etickets from storage', e);
+  }
+  return [];
+}
 
 export const TicketStore = {
-  // Get all orders
+  // Get orders for current user (or all for ADMIN/PETUGAS)
   getOrders(): OrderRecord[] {
-    try {
-      const data = localStorage.getItem(STORAGE_ORDERS_KEY);
-      if (data) return JSON.parse(data);
-    } catch (e) {
-      console.warn('Failed reading orders from storage', e);
+    const currentUser = getCurrentAuthUser();
+    if (!currentUser) return [];
+
+    const allOrders = readAllOrders();
+    if (currentUser.role === 'ADMIN' || currentUser.role === 'PETUGAS') {
+      return allOrders;
     }
-    // initialize
-    localStorage.setItem(STORAGE_ORDERS_KEY, JSON.stringify(INITIAL_ORDERS));
-    return INITIAL_ORDERS;
+
+    const userEmail = (currentUser.email || '').toLowerCase();
+    return allOrders.filter(
+      (o) =>
+        (o.userId !== undefined && String(o.userId) === String(currentUser.id)) ||
+        (userEmail !== '' && o.buyer?.email?.toLowerCase() === userEmail)
+    );
   },
 
   // Save orders
@@ -253,9 +159,11 @@ export const TicketStore = {
 
     const expiresAt = new Date(timestamp + 15 * 60 * 1000).toISOString(); // 15 mins expiry
 
+    const currentUser = getCurrentAuthUser();
     const newOrder: OrderRecord = {
       id: orderCode,
       orderCode,
+      userId: currentUser?.id,
       eventId: payload.event.id,
       eventTitle: payload.event.title,
       eventDate: payload.event.dateFormatted,
@@ -278,14 +186,14 @@ export const TicketStore = {
       expiresAt,
     };
 
-    const currentOrders = this.getOrders();
+    const currentOrders = readAllOrders();
     this.saveOrders([newOrder, ...currentOrders]);
     return newOrder;
   },
 
   // Update order status and generate E-Tickets upon payment verification
   verifyAndCompleteOrder(orderIdOrCode: string, transactionId?: string): { success: boolean; order?: OrderRecord; tickets: ETicket[] } {
-    const orders = this.getOrders();
+    const orders = readAllOrders();
     const index = orders.findIndex(o => o.id === orderIdOrCode || o.orderCode === orderIdOrCode);
 
     if (index === -1) {
@@ -314,17 +222,22 @@ export const TicketStore = {
     };
   },
 
-  // Get all E-Tickets
+  // Get E-Tickets for current user (or all for ADMIN/PETUGAS)
   getETickets(): ETicket[] {
-    try {
-      const data = localStorage.getItem(STORAGE_TICKETS_KEY);
-      if (data) return JSON.parse(data);
-    } catch (e) {
-      console.warn('Failed reading etickets from storage', e);
+    const currentUser = getCurrentAuthUser();
+    if (!currentUser) return [];
+
+    const allTickets = readAllETickets();
+    if (currentUser.role === 'ADMIN' || currentUser.role === 'PETUGAS') {
+      return allTickets;
     }
-    // initialize
-    localStorage.setItem(STORAGE_TICKETS_KEY, JSON.stringify(INITIAL_ETICKETS));
-    return INITIAL_ETICKETS;
+
+    const userEmail = (currentUser.email || '').toLowerCase();
+    return allTickets.filter(
+      (t) =>
+        (t.userId !== undefined && String(t.userId) === String(currentUser.id)) ||
+        (userEmail !== '' && t.holderEmail?.toLowerCase() === userEmail)
+    );
   },
 
   // Save E-Tickets
@@ -340,7 +253,7 @@ export const TicketStore = {
 
   // Generate unique E-Tickets for completed order
   generateTicketsForOrder(order: OrderRecord): ETicket[] {
-    const existing = this.getETickets();
+    const existing = readAllETickets();
     // check if already generated
     const alreadyGenerated = existing.filter(t => t.orderId === order.id || t.orderCode === order.orderCode);
     if (alreadyGenerated.length > 0) {
@@ -361,6 +274,7 @@ export const TicketStore = {
         const ticket: ETicket = {
           id: ticketId,
           ticketCode: ticketId,
+          userId: order.userId,
           orderId: order.id,
           orderCode: order.orderCode,
           eventId: order.eventId,
@@ -392,11 +306,11 @@ export const TicketStore = {
 
   // Validate QR Code (for staff check-in)
   validateTicketQR(qrToken: string): { valid: boolean; message: string; ticket?: ETicket } {
-    const tickets = this.getETickets();
+    const tickets = readAllETickets();
     const found = tickets.find(t => t.qrToken === qrToken || qrToken.includes(t.ticketCode));
 
     if (!found) {
-      return { valid: false, message: 'QR Code tidak terdaftar dalam sistem Artatix' };
+      return { valid: false, message: 'QR Code tidak terdaftar dalam sistem Concertix' };
     }
 
     if (found.status === 'USED') {
@@ -421,7 +335,7 @@ export const TicketStore = {
       return { success: false, message: validation.message, ticket: validation.ticket };
     }
 
-    const tickets = this.getETickets();
+    const tickets = readAllETickets();
     const idx = tickets.findIndex(t => t.id === validation.ticket!.id);
     if (idx !== -1) {
       tickets[idx].status = 'USED';

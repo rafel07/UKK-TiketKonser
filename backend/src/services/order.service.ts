@@ -59,8 +59,8 @@ export const createOrderService = async (userId: number, data: CreateOrderInput)
   const placeholders = categoryIds.map(() => '?').join(',');
 
   const [categories] = await pool.execute<TicketCategoryRow[]>(
-    `SELECT tc.id, tc.name, tc.price, tc.quota, tc.sold, tc.event_id,
-            e.sale_status
+    `SELECT tc.id, tc.name, tc.price, tc.quota, tc.sold, tc.held, tc.event_id,
+            e.sale_status AS event_sale_status, e.lifecycle_status
      FROM ticket_categories tc
      JOIN events e ON tc.event_id = e.id
      WHERE tc.id IN (${placeholders})`,
@@ -75,8 +75,8 @@ export const createOrderService = async (userId: number, data: CreateOrderInput)
   if (eventIds.length > 1)
     throw new AppError('Semua tiket dalam satu order harus dari event yang sama', 400);
 
-  if (categories[0].event_sale_status === 'CLOSED')
-    throw new AppError('Penjualan tiket event ini sudah ditutup', 400);
+  if (categories[0].event_sale_status === 'CLOSED' || categories[0].lifecycle_status === 'cancelled' || categories[0].lifecycle_status === 'draft' || categories[0].lifecycle_status === 'finished')
+    throw new AppError('Penjualan tiket event ini tidak tersedia atau sudah ditutup', 400);
 
   // ─── Transaction ─────────────────────────────────────────────────────────
   const conn = await pool.getConnection();
@@ -86,19 +86,19 @@ export const createOrderService = async (userId: number, data: CreateOrderInput)
     let totalAmount = 0;
     const itemData: Array<{ categoryId: number; quantity: number; price: number; subtotal: number }> = [];
 
-    // Lock rows dan cek kuota
+    // Lock rows dan cek kuota (sisa = quota - sold - held)
     for (const item of data.items) {
       const [locked] = await conn.execute<TicketCategoryRow[]>(
-        'SELECT id, name, price, quota, sold FROM ticket_categories WHERE id = ? FOR UPDATE',
+        'SELECT id, name, price, quota, sold, held FROM ticket_categories WHERE id = ? FOR UPDATE',
         [item.ticketCategoryId]
       );
       if (locked.length === 0) throw new AppError(`Kategori ID ${item.ticketCategoryId} tidak ditemukan`, 404);
 
       const cat = locked[0];
-      const available = cat.quota - cat.sold;
+      const available = Number(cat.quota) - Number(cat.sold) - Number(cat.held || 0);
 
       if (item.quantity > available)
-        throw new AppError(`Kuota tidak mencukupi untuk "${cat.name}". Tersedia: ${available}`, 400);
+        throw new AppError(`Kuota tidak mencukupi untuk "${cat.name}". Tersedia: ${Math.max(0, available)}`, 400);
 
       const price = Number(cat.price);
       const subtotal = price * item.quantity;
@@ -106,22 +106,22 @@ export const createOrderService = async (userId: number, data: CreateOrderInput)
       itemData.push({ categoryId: item.ticketCategoryId, quantity: item.quantity, price, subtotal });
     }
 
-    // Buat order
+    // Buat order dengan batas tahan stok 15 menit (expired_at)
     const orderCode = generateOrderCode();
     const [orderResult] = await conn.execute<ResultSetHeader>(
-      'INSERT INTO orders (order_code, user_id, total_amount, status) VALUES (?, ?, ?, ?)',
+      'INSERT INTO orders (order_code, user_id, total_amount, status, expired_at) VALUES (?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 15 MINUTE))',
       [orderCode, userId, totalAmount, 'PENDING']
     );
     const orderId = orderResult.insertId;
 
-    // Buat order items + update sold
+    // Buat order items + tahan kuota (held = held + qty)
     for (const item of itemData) {
       await conn.execute(
         'INSERT INTO order_items (order_id, ticket_category_id, quantity, price, subtotal) VALUES (?, ?, ?, ?, ?)',
         [orderId, item.categoryId, item.quantity, item.price, item.subtotal]
       );
       await conn.execute(
-        'UPDATE ticket_categories SET sold = sold + ? WHERE id = ?',
+        'UPDATE ticket_categories SET held = held + ? WHERE id = ?',
         [item.quantity, item.categoryId]
       );
     }
@@ -161,7 +161,7 @@ export const getAllOrdersService = async () => {
 export const getOrderByIdService = async (orderId: number, userId: number, role: string) => {
   const order = await getFullOrder(orderId);
   if (!order) throw new AppError('Order tidak ditemukan', 404);
-  if (role === 'CUSTOMER' && order.user.id !== userId)
+  if (role.toUpperCase() !== 'ADMIN' && order.user.id !== userId)
     throw new AppError('Akses ditolak. Ini bukan order milik kamu', 403);
   return order;
 };

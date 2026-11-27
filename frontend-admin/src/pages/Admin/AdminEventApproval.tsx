@@ -1,4 +1,4 @@
-import { CheckCircle, XCircle, Download } from 'lucide-react';
+import { CheckCircle, XCircle, Download, Building2, Calendar, Tag, Clock } from 'lucide-react';
 import { useState } from 'react';
 
 interface PendingEvent {
@@ -86,10 +86,10 @@ export function AdminEventApproval() {
             <div style={{ flex: 1 }}>
               <h3 style={{ margin: '0 0 8px' }}>{event.name}</h3>
               <div style={{ display: 'grid', gap: 6, fontSize: 14, color: '#94a3b8' }}>
-                <div>📍 Organizer: {event.organizer}</div>
-                <div>📅 Event Date: {event.date}</div>
-                <div>🏷️ Category: {event.category}</div>
-                <div>📨 Submitted: {event.submittedAt}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Building2 size={14} /> Organizer: {event.organizer}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Calendar size={14} /> Event Date: {event.date}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Tag size={14} /> Category: {event.category}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Clock size={14} /> Submitted: {event.submittedAt}</div>
               </div>
             </div>
 

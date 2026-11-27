@@ -31,14 +31,16 @@ export function Sidebar() {
   };
 
   return (
-    <aside className="sidebar artatix-admin-sidebar">
+    <aside className="sidebar concertix-admin-sidebar">
       <div className="sidebar-header">
-        <Link to="/admin" className="logo-container">
-          <div className="admin-logo-icon">
-            <span className="star">★</span>
-          </div>
+        <Link to="/admin" className="logo-container" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none' }}>
+          <img
+            src="/concertix-icon.png"
+            alt="CONCERTIX"
+            style={{ width: 38, height: 38, objectFit: 'contain', flexShrink: 0 }}
+          />
           <div>
-            <h2 className="admin-logo-title">ARTATIX</h2>
+            <h2 className="admin-logo-title">CONCERTIX</h2>
             <span className="admin-control-tag">Admin Console</span>
           </div>
         </Link>

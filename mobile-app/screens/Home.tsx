@@ -1,18 +1,20 @@
 import React from 'react';
 import { View, Text, FlatList, TouchableOpacity, Image, StyleSheet, ScrollView, Dimensions, SafeAreaView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
+import { EventItem, RootStackParamList } from '../types/navigation';
 
 const { width } = Dimensions.get('window');
 
-const EVENTS = [
+const EVENTS: EventItem[] = [
   { id: '1', title: 'AMMARUL VS JEKA', subtitle: 'Combat Showbiz 2026', date: '29 Agustus', location: 'Senayan', price: 250000, img: 'https://images.unsplash.com/photo-1540039155732-68473688fb00?q=80&w=800&auto=format&fit=crop', ticketCategories: [{ id: '1-vip', name: 'VIP', price: 250000 }] },
   { id: '2', title: 'Coldplay', subtitle: 'Music of the Spheres', date: '15 Nov', location: 'Gelora Bung Karno', price: 850000, img: 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?q=80&w=1200&auto=format&fit=crop', ticketCategories: [{ id: '2-tribune', name: 'Tribune A', price: 850000 }] },
   { id: '3', title: 'DJAKARTA WAREHOUSE', subtitle: 'The Biggest EDM Festival', date: '11-13 Des', location: 'JIEXPO Kemayoran', price: 350000, img: 'https://images.unsplash.com/photo-1470229722913-7c092bce6283?q=80&w=800&auto=format&fit=crop', ticketCategories: [{ id: '3-festival', name: 'Festival', price: 350000 }] },
 ];
 
 export function HomeScreen() {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   return (
     <SafeAreaView style={styles.container}>
@@ -24,7 +26,7 @@ export function HomeScreen() {
             <Text style={styles.heading}>Temukan Konser Impianmu</Text>
           </View>
           <TouchableOpacity style={styles.iconBtn} onPress={() => navigation.navigate('Orders' as never)}>
-            <Ionicons name="ticket-outline" size={24} color="#1d4ed8" />
+            <Ionicons name="card-outline" size={24} color="#1d4ed8" />
           </TouchableOpacity>
         </View>
 
@@ -41,7 +43,7 @@ export function HomeScreen() {
           snapToInterval={width * 0.75 + 16}
           decelerationRate="fast"
           renderItem={({ item }) => (
-            <TouchableOpacity activeOpacity={0.9} style={styles.cardTrending} onPress={() => navigation.navigate('EventDetail' as never, { event: item } as never)}>
+            <TouchableOpacity activeOpacity={0.9} style={styles.cardTrending} onPress={() => navigation.navigate('EventDetail', { event: item })}>
               <Image style={styles.coverTrending} source={{ uri: item.img }} />
               <View style={styles.trendingGradient} />
               <View style={styles.badge}>
@@ -73,7 +75,7 @@ export function HomeScreen() {
 
         <View style={styles.listContainer}>
           {EVENTS.map((item) => (
-            <TouchableOpacity activeOpacity={0.8} key={item.id} style={styles.card} onPress={() => navigation.navigate('EventDetail' as never, { event: item } as never)}>
+            <TouchableOpacity activeOpacity={0.8} key={item.id} style={styles.card} onPress={() => navigation.navigate('EventDetail', { event: item })}>
               <Image style={styles.cover} source={{ uri: item.img }} />
               <View style={styles.info}>
                 <Text style={styles.title} numberOfLines={1}>{item.title}</Text>

@@ -1,11 +1,26 @@
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Ticket } from 'lucide-react';
+import { ArrowLeft, Ticket, CheckCircle2 } from 'lucide-react';
 import { TicketStore } from '../../services/ticketStore';
 import { formatIDR } from '../../services/eventData';
 
 export function OrderDetailPage() {
   const { orderId } = useParams<{ orderId: string }>();
-  const order = TicketStore.getOrder(orderId || 'ORD-2026-1001') || TicketStore.getOrders()[0];
+  const order = (orderId ? TicketStore.getOrder(orderId) : undefined) || TicketStore.getOrders()[0];
+
+  if (!order) {
+    return (
+      <div style={{ maxWidth: 960, margin: '0 auto', padding: '2.5rem 1.25rem 5rem' }}>
+        <Link to="/orders" className="btn btn-secondary btn-sm" style={{ marginBottom: '1.5rem' }}>
+          <ArrowLeft size={16} /> Kembali ke Riwayat Pesanan
+        </Link>
+        <div className="concertix-card" style={{ padding: '2.5rem', textAlign: 'center', background: 'var(--bg-card)' }}>
+          <h2 style={{ color: 'var(--text-main)', marginBottom: 8 }}>Pesanan tidak ditemukan</h2>
+          <p style={{ color: 'var(--text-muted)', marginBottom: 20 }}>Anda belum memiliki transaksi pesanan dengan kode tersebut.</p>
+          <Link to="/events" className="btn btn-primary btn-sm">Jelajahi Konser</Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 960, margin: '0 auto', padding: '2.5rem 1.25rem 5rem' }}>
@@ -13,14 +28,14 @@ export function OrderDetailPage() {
         <ArrowLeft size={16} /> Kembali ke Riwayat Pesanan
       </Link>
 
-      <div className="artatix-card" style={{ padding: '2.25rem', background: 'var(--bg-card)' }}>
+      <div className="concertix-card" style={{ padding: '2.25rem', background: 'var(--bg-card)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: '1.5rem' }}>
           <div>
             <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--text-muted)', letterSpacing: '0.05em' }}>KODE TRANSAKSI RESMI</span>
             <h1 style={{ fontSize: '1.85rem', fontWeight: 900, color: 'var(--blue-700)', margin: '4px 0 0 0' }}>{order.orderCode}</h1>
           </div>
-          <span className={`badge ${order.paymentStatus === 'VERIFIED' ? 'badge-green' : 'badge-yellow'}`}>
-            {order.paymentStatus === 'VERIFIED' ? '✓ Lunas & Terverifikasi' : 'Menunggu Pembayaran'}
+          <span className={`badge ${order.paymentStatus === 'VERIFIED' ? 'badge-green' : 'badge-yellow'}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            {order.paymentStatus === 'VERIFIED' ? <><CheckCircle2 size={13} /> Lunas & Terverifikasi</> : 'Menunggu Pembayaran'}
           </span>
         </div>
 

@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { authenticate } from '../middlewares/auth.middleware';
 import { authorize } from '../middlewares/role.middleware';
+import { scanRateLimiter } from '../middlewares/rate-limit.middleware';
 import {
-  validateQRCode,
   performCheckIn,
   getCheckInHistory,
   getCheckInStats,
@@ -10,30 +10,30 @@ import {
 
 const router = Router();
 
-// ────────────────────────────────────────────────────────────────
-// QR VALIDATION
-// ────────────────────────────────────────────────────────────────
+// POST /api/checkins/scan & /checkin & /validate — PETUGAS only, rate limited
+router.post(
+  '/scan',
+  authenticate,
+  authorize('PETUGAS', 'STAFF'),
+  scanRateLimiter,
+  performCheckIn
+);
 
-// POST /api/checkins/validate
-// Validate QR code sebelum check-in
-router.post('/validate', validateQRCode);
-
-// ────────────────────────────────────────────────────────────────
-// PERFORM CHECK-IN (Staff/Petugas only)
-// ────────────────────────────────────────────────────────────────
-
-// POST /api/checkins/checkin
-// Perform actual check-in dengan atomic operation
 router.post(
   '/checkin',
   authenticate,
   authorize('PETUGAS', 'STAFF'),
+  scanRateLimiter,
   performCheckIn
 );
 
-// ────────────────────────────────────────────────────────────────
-// HISTORY & STATS
-// ────────────────────────────────────────────────────────────────
+router.post(
+  '/validate',
+  authenticate,
+  authorize('PETUGAS', 'STAFF'),
+  scanRateLimiter,
+  performCheckIn
+);
 
 // GET /api/checkins/events/:eventId/history
 router.get(

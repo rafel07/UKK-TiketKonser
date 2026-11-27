@@ -13,7 +13,7 @@ export function UserProfilePage() {
 
   return (
     <div style={{ maxWidth: 840, margin: '0 auto', padding: '3rem 1.25rem 5rem' }}>
-      <div className="artatix-card" style={{ padding: '2.5rem', borderRadius: 24, background: 'var(--bg-card)' }}>
+      <div className="concertix-card" style={{ padding: '2.5rem', borderRadius: 24, background: 'var(--bg-card)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', marginBottom: '2rem', flexWrap: 'wrap' }}>
           <div
             style={{
@@ -33,11 +33,11 @@ export function UserProfilePage() {
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-              <span className="badge badge-yellow">MEMBER RESMI ARTATIX</span>
+              <span className="badge badge-yellow">MEMBER RESMI CONCERTIX</span>
               <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>&bull; Verified User</span>
             </div>
             <h1 style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--text-main)', margin: '0 0 4px 0' }}>
-              {user?.name || 'Sobat Artatix'}
+              {user?.name || 'Sobat Concertix'}
             </h1>
             <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.9rem' }}>
               ID: {user?.id || 'USR-101'} &bull; Role: <strong>{user?.role || 'USER'}</strong>

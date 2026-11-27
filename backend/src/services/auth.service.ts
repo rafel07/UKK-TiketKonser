@@ -45,6 +45,9 @@ export const registerService = async (data: RegisterInput) => {
       created_at: user.created_at,
     };
   } catch (err) {
+    if ((err as { code?: string }).code === 'ER_DUP_ENTRY') {
+      throw new AppError('Email sudah terdaftar', 409);
+    }
     throw err;
   }
 };

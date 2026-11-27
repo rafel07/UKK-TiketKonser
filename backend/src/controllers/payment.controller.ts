@@ -3,6 +3,7 @@ import {
   createMidtransPaymentService,
   verifyMidtransPaymentService,
   getPaymentStatusService,
+  processMidtransWebhookService,
 } from '../services/payment.service';
 import { sendSuccess, sendCreated } from '../utils/response';
 
@@ -13,16 +14,14 @@ export const createPayment = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const { orderId, orderCode, totalAmount, itemDetails } = req.body;
+    const { orderId, orderCode } = req.body;
 
     const payment = await createMidtransPaymentService({
-      orderId,
+      orderId: Number(orderId),
       orderCode,
-      totalAmount,
-      itemDetails,
       customerDetails: {
         userId: req.user!.userId,
-        name: req.user!.userId.toString(), // Will be replaced with actual user name
+        name: req.user!.email.split('@')[0],
         email: req.user!.email,
       },
     });
@@ -33,7 +32,7 @@ export const createPayment = async (
   }
 };
 
-// POST /api/payments/verify — Verify Midtrans payment
+// POST /api/payments/verify — Verify Midtrans payment status
 export const verifyPayment = async (
   req: Request,
   res: Response,
@@ -41,10 +40,8 @@ export const verifyPayment = async (
 ): Promise<void> => {
   try {
     const { transactionId } = req.body;
-
     const result = await verifyMidtransPaymentService(transactionId);
-
-    sendSuccess(res, 'Pembayaran berhasil diverifikasi', result);
+    sendSuccess(res, 'Status pembayaran berhasil diverifikasi', result);
   } catch (error) {
     next(error);
   }
@@ -57,30 +54,26 @@ export const getPaymentStatus = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const payment = await getPaymentStatusService(req.params.transactionId);
-
+    const payment = await getPaymentStatusService(
+      req.params.transactionId,
+      req.user!.userId,
+      req.user!.role
+    );
     sendSuccess(res, 'Status pembayaran berhasil diambil', payment);
   } catch (error) {
     next(error);
   }
 };
 
-// POST /api/payments/webhook — Midtrans webhook notification
+// POST /api/payments/webhook — Midtrans webhook notification (signature verified)
 export const handleMidtransWebhook = async (
   req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> => {
   try {
-    // Midtrans akan mengirim notifikasi status transaksi
-    const notificationData = req.body;
-
-    if (notificationData.transaction_status) {
-      await verifyMidtransPaymentService(notificationData.transaction_id);
-    }
-
-    // Respond dengan 200 agar Midtrans tahu webhook diterima
-    res.status(200).json({ success: true, message: 'Webhook received' });
+    const result = await processMidtransWebhookService(req.body);
+    res.status(200).json({ success: true, message: 'Webhook processed', data: result });
   } catch (error) {
     next(error);
   }

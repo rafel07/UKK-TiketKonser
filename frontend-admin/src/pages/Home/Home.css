@@ -1,9 +1,9 @@
 /* ==========================================================================
-   ARTATIX LANDING PAGE STYLES
-   Inspired by Artatix.co.id
+   CONCERTIX LANDING PAGE STYLES
+   Inspired by Concertix.co.id
    ========================================================================== */
 
-.artatix-home-page {
+.concertix-home-page {
   padding-bottom: 3rem;
 }
 
@@ -18,7 +18,7 @@
 .hero-slide-container {
   position: relative;
   width: 100%;
-  height: 600px;
+  height: 670px;
   overflow: hidden;
   background: #0a192f;
 }
@@ -59,7 +59,7 @@
   z-index: 5;
   max-width: 1320px;
   margin: 0 auto;
-  padding: 5rem 1.5rem 0;
+  padding: 3.5rem 4.75rem 6.5rem;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -203,7 +203,7 @@
 
 .hero-slider-dots {
   position: absolute;
-  bottom: 3.5rem;
+  bottom: 4.25rem;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -229,13 +229,13 @@
    ========================================================================== */
 .floating-search-container {
   max-width: 1200px;
-  margin: -3.5rem auto 0;
+  margin: -2.75rem auto 0;
   padding: 0 1.25rem;
   position: relative;
   z-index: 20;
 }
 
-.artatix-search-card {
+.concertix-search-card {
   background: #ffffff;
   border-radius: var(--radius-2xl);
   box-shadow: 0 15px 35px -5px rgba(15, 23, 42, 0.15), 0 0 0 1px rgba(226, 232, 240, 0.8);
@@ -245,7 +245,7 @@
   gap: 1rem;
 }
 
-[data-theme='dark'] .artatix-search-card {
+[data-theme='dark'] .concertix-search-card {
   background: #111d42;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
 }
@@ -475,15 +475,15 @@
 }
 
 /* ==========================================================================
-   3. ARTATIX EVENT CARDS GRID (Poster 3:4 / 4:5 Aspect Ratio)
+   3. CONCERTIX EVENT CARDS GRID (Poster 3:4 / 4:5 Aspect Ratio)
    ========================================================================== */
-.artatix-event-cards-grid {
+.concertix-event-cards-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 1.5rem;
 }
 
-.artatix-event-card {
+.concertix-event-card {
   background: var(--bg-card);
   border-radius: var(--radius-xl);
   border: 1px solid var(--border-light);
@@ -494,7 +494,7 @@
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.artatix-event-card:hover {
+.concertix-event-card:hover {
   transform: translateY(-6px);
   box-shadow: 0 16px 30px -5px rgba(15, 23, 42, 0.12);
   border-color: var(--blue-200);
@@ -515,7 +515,7 @@
   transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.artatix-event-card:hover .card-poster-img {
+.concertix-event-card:hover .card-poster-img {
   transform: scale(1.06);
 }
 
@@ -856,7 +856,7 @@
 }
 
 /* ==========================================================================
-   6. WHY CHOOSE ARTATIX
+   6. WHY CHOOSE CONCERTIX
    ========================================================================== */
 .why-us-header {
   margin-bottom: 3rem;
@@ -898,32 +898,14 @@
 }
 
 .why-icon-box {
-  width: 60px;
-  height: 60px;
-  border-radius: var(--radius-lg);
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  background: #f1f5f9;
+  color: #334155;
   margin: 0 auto 1.25rem;
   display: grid;
   place-items: center;
-}
-
-.why-icon-box.blue {
-  background: var(--blue-50);
-  color: var(--blue-700);
-}
-
-.why-icon-box.yellow {
-  background: var(--yellow-100);
-  color: var(--yellow-600);
-}
-
-.why-icon-box.green {
-  background: var(--success-bg);
-  color: var(--success);
-}
-
-.why-icon-box.purple {
-  background: #f3e8ff;
-  color: #9333ea;
 }
 
 .why-card h3 {
@@ -1059,7 +1041,7 @@
   .hero-slide-title {
     font-size: 2.75rem;
   }
-  .artatix-event-cards-grid,
+  .concertix-event-cards-grid,
   .categories-grid,
   .why-us-cards-grid,
   .steps-cards-grid,
@@ -1087,7 +1069,7 @@
   .floating-search-container {
     margin-top: 1.5rem;
   }
-  .artatix-search-card {
+  .concertix-search-card {
     flex-direction: column;
     align-items: stretch;
     padding: 1rem;
@@ -1098,7 +1080,7 @@
   .section-title {
     font-size: 1.6rem;
   }
-  .artatix-event-cards-grid,
+  .concertix-event-cards-grid,
   .categories-grid,
   .why-us-cards-grid,
   .steps-cards-grid,

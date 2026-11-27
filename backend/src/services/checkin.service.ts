@@ -1,301 +1,250 @@
+import { ResultSetHeader } from 'mysql2';
 import pool from '../config/database';
-import { AppError } from '../middlewares/error.middleware';
-import crypto from 'crypto';
 
-export interface GenerateQRTokenInput {
-  ticketId: number;
-  ticketCode: string;
-}
+export type ScanResultCode = 'VALID' | 'SUDAH DIPAKAI' | 'DIBATALKAN' | 'TIDAK VALID';
+export type ScanLogEnum = 'VALID' | 'ALREADY_REDEEMED' | 'CANCELLED' | 'INVALID';
 
-// ────────────────────────────────────────────────────────────────
-// QR TOKEN GENERATION & VERIFICATION
-// ────────────────────────────────────────────────────────────────
-
-export const generateSecureQRTokenService = (ticketCode: string): string => {
-  // Create signed token dengan timestamp
-  const timestamp = Math.floor(Date.now() / 1000);
-  const data = `${ticketCode}:${timestamp}`;
-  
-  // Sign dengan secret (gunakan dari env)
-  const secret = process.env.QR_SECRET || 'default-secret';
-  const signature = crypto
-    .createHmac('sha256', secret)
-    .update(data)
-    .digest('hex');
-
-  // Gabung: ticketCode:timestamp:signature
-  return `${ticketCode}:${timestamp}:${signature}`;
-};
-
-export const verifyQRTokenService = (token: string): { valid: boolean; ticketCode?: string } => {
-  try {
-    const parts = token.split(':');
-    if (parts.length !== 3) {
-      return { valid: false };
-    }
-
-    const [ticketCode, timestamp, signature] = parts;
-    const data = `${ticketCode}:${timestamp}`;
-    
-    const secret = process.env.QR_SECRET || 'default-secret';
-    const expectedSignature = crypto
-      .createHmac('sha256', secret)
-      .update(data)
-      .digest('hex');
-
-    // Verify signature
-    if (signature !== expectedSignature) {
-      return { valid: false };
-    }
-
-    // Verify timestamp tidak terlalu lama (optional: 1 year valid)
-    const tokenTime = parseInt(timestamp);
-    const now = Math.floor(Date.now() / 1000);
-    const maxAge = 365 * 24 * 60 * 60; // 1 year
-
-    if (now - tokenTime > maxAge) {
-      return { valid: false };
-    }
-
-    return { valid: true, ticketCode };
-  } catch (error) {
-    return { valid: false };
-  }
-};
-
-// ────────────────────────────────────────────────────────────────
-// TICKET QR CODE VALIDATION FOR CHECK-IN
-// ────────────────────────────────────────────────────────────────
-
-export interface ValidateCheckInInput {
-  qr_token: string;
-  gate_id?: number;
-  event_id?: number;
-}
-
-export interface CheckInValidationResult {
+export interface AtomicScanResponse {
   valid: boolean;
-  error?: string;
+  result: ScanResultCode;
+  message: string;
   ticket?: {
     id: number;
-    code: string;
-    user_name: string;
-    ticket_type_name: string;
+    ticketCode: string;
+    eventId: number;
+    eventTitle: string;
+    categoryName: string;
+    holderName: string;
+    holderEmail: string;
     status: string;
-    access_zone?: string;
-    seat_code?: string;
-    section_name?: string;
+    redeemedAt?: string | null;
+    redeemedBy?: string | null;
   };
 }
 
-export const validateCheckInService = async (
-  data: ValidateCheckInInput
-): Promise<CheckInValidationResult> => {
-  // 1. Verify QR token signature
-  const tokenVerification = verifyQRTokenService(data.qr_token);
-  if (!tokenVerification.valid || !tokenVerification.ticketCode) {
-    return { valid: false, error: 'QR token tidak valid atau sudah kadaluarsa' };
-  }
+const insertScanLog = async (params: {
+  ticketId: number | null;
+  qrToken: string;
+  eventId: number | null;
+  staffId: number;
+  result: ScanLogEnum;
+  message: string;
+}) => {
+  await pool.execute(
+    `INSERT INTO scan_logs (ticket_id, qr_token, event_id, staff_id, result, message, scanned_at)
+     VALUES (?, ?, ?, ?, ?, ?, NOW())`,
+    [
+      params.ticketId,
+      params.qrToken.slice(0, 255),
+      params.eventId,
+      params.staffId,
+      params.result,
+      params.message.slice(0, 255),
+    ]
+  );
+};
 
-  const ticketCode = tokenVerification.ticketCode;
+/**
+ * Atomic QR scan & redemption:
+ * UPDATE tickets SET status='redeemed', redeemed_at=NOW(), redeemed_by=:petugas
+ * WHERE qr_token=:token AND status IN ('active', 'VALID')
+ */
+export const scanAndRedeemTicketAtomicService = async (
+  qrToken: string,
+  staffId: number
+): Promise<AtomicScanResponse> => {
+  const cleanToken = qrToken.trim();
 
-  // 2. Get ticket details
-  const [tickets] = await pool.execute<any>(
-    `SELECT t.id, t.ticket_code, t.status, t.is_checked_in, t.event_id,
-            u.name as user_name, tt.name as ticket_type_name,
-            az.name as access_zone, vs.seat_code, vsec.name as section_name
-     FROM tickets t
-     JOIN users u ON t.user_id = u.id
-     JOIN ticket_types tt ON t.ticket_type_id = tt.id
-     LEFT JOIN access_zones az ON t.access_zone_id = az.id
-     LEFT JOIN venue_seats vs ON t.seat_id = vs.id
-     LEFT JOIN venue_sections vsec ON t.section_id = vsec.id
-     WHERE t.ticket_code = ?`,
-    [ticketCode]
+  // 1. Atomic single-statement redemption
+  const [updateResult] = await pool.execute<ResultSetHeader>(
+    `UPDATE tickets
+     SET status = 'redeemed',
+         redeemed_at = NOW(),
+         used_at = NOW(),
+         redeemed_by = ?,
+         updated_at = NOW()
+     WHERE qr_token = ? AND status IN ('active', 'VALID')`,
+    [staffId, cleanToken]
   );
 
-  if (tickets.length === 0) {
-    return { valid: false, error: 'Tiket tidak ditemukan' };
-  }
+  // Query ticket details for response & logging
+  const [rows] = await pool.execute<any[]>(
+    `SELECT t.id, t.ticket_code, t.event_id, t.status, t.redeemed_at, t.used_at, t.redeemed_by,
+            e.title AS event_title,
+            tc.name AS category_name,
+            u.name AS holder_name, u.email AS holder_email,
+            staff.name AS redeemed_by_name
+     FROM tickets t
+     JOIN events e ON t.event_id = e.id
+     JOIN ticket_categories tc ON t.ticket_category_id = tc.id
+     JOIN users u ON t.user_id = u.id
+     LEFT JOIN users staff ON t.redeemed_by = staff.id
+     WHERE t.qr_token = ?`,
+    [cleanToken]
+  );
 
-  const ticket = tickets[0];
+  if (updateResult.affectedRows === 1 && rows.length > 0) {
+    const t = rows[0];
+    const msg = 'VALID - Berikan gelang kepada penonton.';
 
-  // 3. Validate ticket status
-  if (ticket.status === 'UNPAID') {
+    await insertScanLog({
+      ticketId: t.id,
+      qrToken: cleanToken,
+      eventId: t.event_id,
+      staffId,
+      result: 'VALID',
+      message: msg,
+    });
+
     return {
-      valid: false,
-      error: 'Pembayaran tiket belum berhasil',
+      valid: true,
+      result: 'VALID',
+      message: msg,
       ticket: {
-        id: ticket.id,
-        code: ticket.ticket_code,
-        user_name: ticket.user_name,
-        ticket_type_name: ticket.ticket_type_name,
-        status: ticket.status,
+        id: t.id,
+        ticketCode: t.ticket_code,
+        eventId: t.event_id,
+        eventTitle: t.event_title,
+        categoryName: t.category_name,
+        holderName: t.holder_name,
+        holderEmail: t.holder_email,
+        status: t.status,
+        redeemedAt: t.redeemed_at,
+        redeemedBy: t.redeemed_by_name,
       },
     };
   }
 
-  if (ticket.status === 'CANCELLED') {
+  // 2. affectedRows === 0 -> determine reason
+  if (rows.length === 0) {
+    const msg = 'TIDAK VALID - QR token tidak terdaftar di sistem.';
+    await insertScanLog({
+      ticketId: null,
+      qrToken: cleanToken,
+      eventId: null,
+      staffId,
+      result: 'INVALID',
+      message: msg,
+    });
+
     return {
       valid: false,
-      error: 'Tiket sudah dibatalkan',
+      result: 'TIDAK VALID',
+      message: msg,
+    };
+  }
+
+  const existing = rows[0];
+  const upperStatus = String(existing.status).toUpperCase();
+
+  if (upperStatus === 'REDEEMED' || upperStatus === 'USED') {
+    const redeemedAt = existing.redeemed_at || existing.used_at;
+    const staffName = existing.redeemed_by_name || `Petugas #${existing.redeemed_by || '-'}`;
+    const timeStr = redeemedAt ? new Date(redeemedAt).toLocaleString('id-ID') : '-';
+    const msg = `SUDAH DIPAKAI pada ${timeStr} oleh ${staffName}.`;
+
+    await insertScanLog({
+      ticketId: existing.id,
+      qrToken: cleanToken,
+      eventId: existing.event_id,
+      staffId,
+      result: 'ALREADY_REDEEMED',
+      message: msg,
+    });
+
+    return {
+      valid: false,
+      result: 'SUDAH DIPAKAI',
+      message: msg,
       ticket: {
-        id: ticket.id,
-        code: ticket.ticket_code,
-        user_name: ticket.user_name,
-        ticket_type_name: ticket.ticket_type_name,
-        status: ticket.status,
+        id: existing.id,
+        ticketCode: existing.ticket_code,
+        eventId: existing.event_id,
+        eventTitle: existing.event_title,
+        categoryName: existing.category_name,
+        holderName: existing.holder_name,
+        holderEmail: existing.holder_email,
+        status: existing.status,
+        redeemedAt,
+        redeemedBy: staffName,
       },
     };
   }
 
-  if (ticket.is_checked_in) {
-    return {
-      valid: false,
-      error: 'Tiket sudah digunakan',
-      ticket: {
-        id: ticket.id,
-        code: ticket.ticket_code,
-        user_name: ticket.user_name,
-        ticket_type_name: ticket.ticket_type_name,
-        status: ticket.status,
-      },
-    };
-  }
+  // Cancelled / refunded
+  const msg = 'DIBATALKAN - Tiket ini sudah dibatalkan atau direfund.';
+  await insertScanLog({
+    ticketId: existing.id,
+    qrToken: cleanToken,
+    eventId: existing.event_id,
+    staffId,
+    result: 'CANCELLED',
+    message: msg,
+  });
 
-  // 4. Validate event (if provided)
-  if (data.event_id && ticket.event_id !== data.event_id) {
-    return {
-      valid: false,
-      error: 'Tiket untuk event yang berbeda',
-      ticket: {
-        id: ticket.id,
-        code: ticket.ticket_code,
-        user_name: ticket.user_name,
-        ticket_type_name: ticket.ticket_type_name,
-        status: ticket.status,
-      },
-    };
-  }
-
-  // 5. Validate gate access (if gate provided and ticket has access zone)
-  if (data.gate_id && ticket.access_zone) {
-    const [gateAccess] = await pool.execute<any>(
-      `SELECT id FROM gate_access_zone_mapping gaz
-       JOIN access_zones az ON gaz.zone_id = az.id
-       WHERE gaz.gate_id = ? AND az.name = ?`,
-      [data.gate_id, ticket.access_zone]
-    );
-
-    if (gateAccess.length === 0) {
-      return {
-        valid: false,
-        error: `Tiket tidak boleh masuk dari gate ini. Gunakan gate untuk zona: ${ticket.access_zone}`,
-        ticket: {
-          id: ticket.id,
-          code: ticket.ticket_code,
-          user_name: ticket.user_name,
-          ticket_type_name: ticket.ticket_type_name,
-          status: ticket.status,
-          access_zone: ticket.access_zone,
-        },
-      };
-    }
-  }
-
-  // All validations passed
   return {
-    valid: true,
+    valid: false,
+    result: 'DIBATALKAN',
+    message: msg,
     ticket: {
-      id: ticket.id,
-      code: ticket.ticket_code,
-      user_name: ticket.user_name,
-      ticket_type_name: ticket.ticket_type_name,
-      status: ticket.status,
-      access_zone: ticket.access_zone,
-      seat_code: ticket.seat_code,
-      section_name: ticket.section_name,
+      id: existing.id,
+      ticketCode: existing.ticket_code,
+      eventId: existing.event_id,
+      eventTitle: existing.event_title,
+      categoryName: existing.category_name,
+      holderName: existing.holder_name,
+      holderEmail: existing.holder_email,
+      status: existing.status,
     },
   };
 };
 
-// ────────────────────────────────────────────────────────────────
-// CHECK-IN LOG
-// ────────────────────────────────────────────────────────────────
+/**
+ * Get scan logs for an event (or all events) for staff/admin dispute resolution.
+ */
+export const getEventScanLogsService = async (eventId?: number, limit = 100) => {
+  const safeLimit = Math.min(Math.max(1, Number(limit) || 100), 500);
+  if (eventId) {
+    const [logs] = await pool.execute<any[]>(
+      `SELECT sl.*, t.ticket_code, u.name AS staff_name, u.email AS staff_email, e.title AS event_title
+       FROM scan_logs sl
+       LEFT JOIN tickets t ON sl.ticket_id = t.id
+       LEFT JOIN users u ON sl.staff_id = u.id
+       LEFT JOIN events e ON sl.event_id = e.id
+       WHERE sl.event_id = ?
+       ORDER BY sl.scanned_at DESC
+       LIMIT ?`,
+      [eventId, safeLimit]
+    );
+    return logs;
+  }
 
-export const logCheckInAttemptService = async (
-  ticketId: number,
-  eventId: number,
-  staffId: number,
-  result: 'SUCCESS' | 'ALREADY_USED' | 'INVALID' | 'WRONG_EVENT' | 'CANCELLED' | 'UNPAID' | 'WRONG_GATE',
-  errorMessage?: string,
-  gateId?: number
-) => {
-  await pool.execute(
-    `INSERT INTO checkins (ticket_id, event_id, staff_id, gate_id, result, error_message, checked_in_at)
-     VALUES (?, ?, ?, ?, ?, ?, NOW())`,
-    [ticketId, eventId, staffId, gateId || null, result, errorMessage || null]
+  const [logs] = await pool.execute<any[]>(
+    `SELECT sl.*, t.ticket_code, u.name AS staff_name, u.email AS staff_email, e.title AS event_title
+     FROM scan_logs sl
+     LEFT JOIN tickets t ON sl.ticket_id = t.id
+     LEFT JOIN users u ON sl.staff_id = u.id
+     LEFT JOIN events e ON sl.event_id = e.id
+     ORDER BY sl.scanned_at DESC
+     LIMIT ?`,
+    [safeLimit]
   );
+  return logs;
 };
 
-// ────────────────────────────────────────────────────────────────
-// DUPLICATE CHECK-IN PREVENTION (Atomic operation)
-// ────────────────────────────────────────────────────────────────
-
-export const performAtomicCheckInService = async (
-  ticketId: number,
-  staffId: number,
-  gateId?: number
-) => {
-  const conn = await pool.getConnection();
-
-  try {
-    await conn.beginTransaction();
-
-    // 1. Get ticket with FOR UPDATE (row lock)
-    const [tickets] = await conn.execute<any>(
-      'SELECT id, status, is_checked_in, event_id FROM tickets WHERE id = ? FOR UPDATE',
-      [ticketId]
-    );
-
-    if (tickets.length === 0) {
-      throw new AppError('Tiket tidak ditemukan', 404);
-    }
-
-    const ticket = tickets[0];
-
-    // 2. Validate still ACTIVE and not checked in
-    if (ticket.status !== 'ACTIVE') {
-      throw new AppError(`Tiket tidak dapat di-check-in. Status: ${ticket.status}`, 400);
-    }
-
-    if (ticket.is_checked_in) {
-      throw new AppError('Tiket sudah digunakan', 409);
-    }
-
-    // 3. Update ticket atomically
-    await conn.execute(
-      `UPDATE tickets 
-       SET status = 'CHECKED_IN', is_checked_in = TRUE, checked_in_at = NOW(),
-           checked_in_by = ?, updated_at = NOW()
-       WHERE id = ? AND is_checked_in = FALSE`,
-      [staffId, ticketId]
-    );
-
-    // 4. Log check-in
-    await conn.execute(
-      `INSERT INTO checkins (ticket_id, event_id, staff_id, gate_id, result, checked_in_at)
-       VALUES (?, ?, ?, ?, 'SUCCESS', NOW())`,
-      [ticketId, ticket.event_id, staffId, gateId || null]
-    );
-
-    await conn.commit();
-
-    return { success: true, ticket_id: ticketId };
-  } catch (error) {
-    await conn.rollback();
-    throw error;
-  } finally {
-    conn.release();
-  }
+/**
+ * Get check-in stats for an event (total issued, redeemed, remaining active, cancelled).
+ */
+export const getEventCheckInStatsService = async (eventId: number) => {
+  const [rows] = await pool.execute<any[]>(
+    `SELECT
+       COUNT(*) AS total_tickets,
+       SUM(CASE WHEN status IN ('redeemed', 'USED') THEN 1 ELSE 0 END) AS redeemed_count,
+       SUM(CASE WHEN status IN ('active', 'VALID') THEN 1 ELSE 0 END) AS active_count,
+       SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled_count
+     FROM tickets
+     WHERE event_id = ?`,
+    [eventId]
+  );
+  return rows[0] || { total_tickets: 0, redeemed_count: 0, active_count: 0, cancelled_count: 0 };
 };

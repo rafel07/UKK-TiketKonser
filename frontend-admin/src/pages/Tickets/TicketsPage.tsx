@@ -39,10 +39,10 @@ export function TicketsPage() {
   const usedCount = tickets.filter((t) => t.status === 'USED').length;
 
   return (
-    <div className="artatix-tickets-page">
+    <div className="concertix-tickets-page">
       <div className="tickets-container">
         {/* Header Banner */}
-        <div className="tickets-header-card artatix-card">
+        <div className="tickets-header-card concertix-card">
           <div>
             <span className="badge badge-yellow" style={{ marginBottom: 6 }}>
               PORTAL TIKET DIGITAL
@@ -102,7 +102,7 @@ export function TicketsPage() {
 
         {/* Tickets List */}
         {filteredTickets.length === 0 ? (
-          <div className="artatix-card empty-tickets-box">
+          <div className="concertix-card empty-tickets-box">
             <Ticket size={48} color="var(--blue-300)" style={{ margin: '0 auto 1rem' }} />
             <h3>Tidak Ada Tiket Ditemukan</h3>
             <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>
@@ -115,7 +115,7 @@ export function TicketsPage() {
         ) : (
           <div className="tickets-cards-grid">
             {filteredTickets.map((ticket) => (
-              <div key={ticket.id} className="artatix-ticket-card">
+              <div key={ticket.id} className="concertix-ticket-card">
                 <div className="ticket-poster-side" style={{ backgroundImage: `url(${ticket.posterImage})` }}>
                   <div className="poster-shade"></div>
                   <span className={`status-pill ${ticket.status === 'VALID' ? 'valid' : 'used'}`}>

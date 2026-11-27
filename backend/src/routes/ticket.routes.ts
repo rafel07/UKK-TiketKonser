@@ -1,15 +1,24 @@
 import { Router } from 'express';
 import { authenticate } from '../middlewares/auth.middleware';
 import { authorize } from '../middlewares/role.middleware';
+import { publicRateLimiter } from '../middlewares/rate-limit.middleware';
 import {
   createTicketType,
   getEventTickets,
   checkTicketAvailability,
   getEventTicketSummary,
   checkEventSoldOut,
+  getMyTickets,
+  getEventLiveCategories,
 } from '../controllers/ticket-inventory.controller';
 
 const router = Router();
+
+// GET /api/tickets/my — Authenticated User's own tickets (must be above /:ticketTypeId)
+router.get('/my', authenticate, authorize('USER', 'CUSTOMER'), getMyTickets);
+
+// GET /api/tickets/events/:eventId/live — Live slot availability (quota - sold - held)
+router.get('/events/:eventId/live', publicRateLimiter, getEventLiveCategories);
 
 // ────────────────────────────────────────────────────────────────
 // TICKET TYPES (Admin only)

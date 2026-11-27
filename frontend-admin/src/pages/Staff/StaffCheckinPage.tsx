@@ -269,7 +269,7 @@ export function StaffCheckinPage() {
             </div>
             <div>
               <div style={{ fontSize: '1.35rem', fontWeight: 900, color: '#10b981', letterSpacing: 0.5 }}>
-                ✓ VALID TICKET
+                VALID TICKET
               </div>
               <div style={{ color: '#cbd5e1', fontSize: '0.85rem' }}>Kode: {validatedTicket.ticketCode}</div>
             </div>
@@ -317,8 +317,8 @@ export function StaffCheckinPage() {
             </span>
 
             {wristbandConfirmed && (
-              <span className="badge" style={{ background: 'rgba(56, 189, 248, 0.2)', color: '#38bdf8', fontWeight: 800 }}>
-                ✓ GELANG SUDAH DIBERIKAN
+              <span className="badge" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'rgba(56, 189, 248, 0.2)', color: '#38bdf8', fontWeight: 800 }}>
+                <Check size={13} /> GELANG SUDAH DIBERIKAN
               </span>
             )}
           </div>
