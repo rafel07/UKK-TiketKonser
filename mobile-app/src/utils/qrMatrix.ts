@@ -1,7 +1,3 @@
-/**
- * Deterministic client-side QR matrix generator (offline-safe, zero dependencies).
- * Identical to frontend-admin/src/utils/qrMatrix.ts
- */
 export function generateQRMatrix(token: string, size = 25): boolean[][] {
   const matrix: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false));
 

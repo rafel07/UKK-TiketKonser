@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -9,128 +9,149 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useNavigation, useRoute } from '@react-navigation/native';
-import type { RouteProp } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import type { RootStackParamList } from '../types/navigation';
-import { COLORS, RADIUS, SHADOWS, UI_LABELS, formatIDR } from '../src/theme/tokens';
-import { Countdown } from '../src/components/Countdown';
-import { PaymentMethodCard } from '../src/components/PaymentMethodCard';
-import { PAYMENT_METHODS, saveMobileOrder } from '../src/data/mockConcerts';
-import type { MobileOrderRecord } from '../src/data/mockConcerts';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../types/navigation';
+import { COLORS, RADIUS, SHADOWS } from '../src/theme/tokens';
+import { PaymentMethodCard, PaymentMethodOption } from '../src/components/PaymentMethodCard';
 import { triggerHaptic } from '../src/utils/haptics';
+import {
+  ApiError,
+  createOrder,
+  formatEventDate,
+  formatRupiah,
+  getMe,
+  getStoredUser,
+} from '../services/api';
 
-export function CheckoutScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const route = useRoute<RouteProp<RootStackParamList, 'Checkout'>>();
+type Props = NativeStackScreenProps<RootStackParamList, 'Checkout'>;
+
+const PAYMENT_METHODS: PaymentMethodOption[] = [
+  { id: 'QRIS', label: 'QRIS Instan', subtitle: 'GoPay, OVO, DANA, ShopeePay & Mobile Banking', category: 'QRIS', badge: 'INSTAN' },
+  { id: 'BCA_VA', label: 'BCA Virtual Account', subtitle: 'Verifikasi otomatis setelah transfer VA', category: 'VA' },
+  { id: 'MANDIRI_VA', label: 'Mandiri Virtual Account', subtitle: 'Pembayaran melalui Livin / ATM Mandiri', category: 'VA' },
+  { id: 'BNI_VA', label: 'BNI Virtual Account', subtitle: 'Pembayaran melalui BNI Mobile Banking', category: 'VA' },
+  { id: 'BRI_VA', label: 'BRI Virtual Account', subtitle: 'Pembayaran melalui BRImo / ATM BRI', category: 'VA' },
+  { id: 'GOPAY', label: 'GoPay / E-Wallet', subtitle: 'Pembayaran instan via aplikasi e-wallet', category: 'EWALLET' },
+];
+
+export default function CheckoutScreen({ navigation, route }: Props) {
   const { event, category, quantity } = route.params;
 
   const [buyerName, setBuyerName] = useState('');
   const [buyerEmail, setBuyerEmail] = useState('');
   const [buyerPhone, setBuyerPhone] = useState('');
   const [selectedMethod, setSelectedMethod] = useState('QRIS');
-  const [agreedTerms, setAgreedTerms] = useState(false);
-  const [isExpired, setIsExpired] = useState(false);
+  const [agreedTerms, setAgreedTerms] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
-    AsyncStorage.getItem('tixy_user').then((raw) => {
-      if (!raw) return;
+    (async () => {
+      const localUser = await getStoredUser();
+      if (localUser) {
+        setBuyerName(localUser.name || '');
+        setBuyerEmail(localUser.email || '');
+        setBuyerPhone(localUser.phone || '');
+      }
       try {
-        const u = JSON.parse(raw);
-        if (u.name) setBuyerName(u.name);
-        if (u.email) setBuyerEmail(u.email);
+        const fresh = await getMe();
+        setBuyerName(fresh.name || '');
+        setBuyerEmail(fresh.email || '');
+        setBuyerPhone(fresh.phone || '');
       } catch {}
-    });
+    })();
   }, []);
 
-  const subtotal = category.price * quantity;
-  const adminFee = Math.round(subtotal * 0.05);
-  const total = subtotal + adminFee;
+  const totalAmount = Number(category.price) * quantity;
 
-  const handlePayNow = async () => {
-    if (isExpired) {
-      triggerHaptic('error');
-      Alert.alert('Waktu Habis', 'Batas waktu penahanan stok telah berakhir. Silakan ulangi pemesanan.');
-      return;
-    }
-    if (!buyerName.trim() || !buyerEmail.trim() || !buyerPhone.trim()) {
-      triggerHaptic('error');
-      Alert.alert('Data Belum Lengkap', 'Harap isi nama lengkap, email, dan nomor HP pembeli.');
+  const handleCreateOrder = async () => {
+    setErrorMsg('');
+    if (!buyerName.trim() || !buyerEmail.trim()) {
+      const msg = 'Nama lengkap dan email pembeli wajib diisi.';
+      setErrorMsg(msg);
+      Alert.alert('Data Belum Lengkap', msg);
       return;
     }
     if (!agreedTerms) {
-      triggerHaptic('error');
-      Alert.alert('Syarat & Ketentuan', 'Centang persetujuan syarat & ketentuan sebelum membayar.');
+      const msg = 'Centang persetujuan syarat dan ketentuan terlebih dahulu.';
+      setErrorMsg(msg);
+      Alert.alert('Syarat & Ketentuan', msg);
       return;
     }
 
     setSubmitting(true);
-    triggerHaptic('light');
+    try {
+      const order = await createOrder({
+        items: [{ ticketCategoryId: category.id, quantity }],
+        buyerName: buyerName.trim(),
+        buyerEmail: buyerEmail.trim(),
+        buyerPhone: buyerPhone.trim() || undefined,
+        paymentMethod: selectedMethod,
+      });
 
-    const now = Date.now();
-    const order: MobileOrderRecord = {
-      id: `ORD-${now}`,
-      orderCode: `CTX-${String(now).slice(-6)}`,
-      eventId: event.id,
-      eventTitle: event.title,
-      eventDate: `${event.date} • ${event.time}`,
-      venueName: event.location,
-      categoryName: category.name,
-      quantity,
-      unitPrice: category.price,
-      adminFee,
-      total,
-      paymentMethod: selectedMethod,
-      status: 'pending',
-      buyerName: buyerName.trim(),
-      buyerEmail: buyerEmail.trim(),
-      buyerPhone: buyerPhone.trim(),
-      expiresAt: new Date(now + UI_LABELS.checkoutHoldMinutes * 60 * 1000).toISOString(),
-      createdAt: new Date(now).toISOString(),
-    };
-
-    await saveMobileOrder(order);
-    setSubmitting(false);
-    navigation.replace('Payment', { order });
+      triggerHaptic('success');
+      navigation.replace('Payment', { orderIdOrCode: order.orderCode || order.id });
+    } catch (err) {
+      triggerHaptic('error');
+      if (err instanceof ApiError && err.status === 401) {
+        navigation.navigate('Login');
+        return;
+      }
+      const msg = err instanceof Error ? err.message : 'Gagal membuat pesanan.';
+      setErrorMsg(msg);
+      Alert.alert('Checkout Gagal', msg);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingBottom: 110 }}>
-        <View style={{ marginBottom: 16 }}>
-          <Countdown
-            initialSeconds={UI_LABELS.checkoutHoldMinutes * 60}
-            label="Stok ditahan selama"
-            onExpire={() => setIsExpired(true)}
-          />
-        </View>
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+      <View style={styles.topBar}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+          <Ionicons name="arrow-back" size={20} color={COLORS.textMain} />
+        </TouchableOpacity>
+        <Text style={styles.topTitle}>Checkout Tiket</Text>
+        <View style={{ width: 38 }} />
+      </View>
 
-        {/* Ringkasan Pesanan */}
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollBody}>
+        {!!errorMsg && (
+          <View style={styles.errorBox}>
+            <Ionicons name="alert-circle" size={18} color={COLORS.danger} />
+            <Text style={styles.errorText}>{errorMsg}</Text>
+          </View>
+        )}
+
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Ringkasan Pesanan</Text>
-          <Text style={styles.eventName}>{event.title}</Text>
-          <Text style={styles.meta}>
-            {category.name} × {quantity} tiket ({formatIDR(category.price)}/tiket)
+          <Text style={styles.eventTitle}>{event.title}</Text>
+          <Text style={styles.eventMeta}>
+            {formatEventDate(event.event_date)} • {event.location}
           </Text>
+
           <View style={styles.divider} />
+
           <View style={styles.row}>
-            <Text style={styles.rowLabel}>Subtotal</Text>
-            <Text style={styles.rowVal}>{formatIDR(subtotal)}</Text>
+            <Text style={styles.rowLabel}>Kategori</Text>
+            <Text style={styles.rowVal}>{category.name}</Text>
           </View>
           <View style={styles.row}>
-            <Text style={styles.rowLabel}>Biaya Admin (5%)</Text>
-            <Text style={styles.rowVal}>{formatIDR(adminFee)}</Text>
+            <Text style={styles.rowLabel}>Harga Satuan</Text>
+            <Text style={styles.rowVal}>{formatRupiah(category.price)}</Text>
           </View>
-          <View style={[styles.row, { marginTop: 6 }]}>
+          <View style={styles.row}>
+            <Text style={styles.rowLabel}>Jumlah Tiket</Text>
+            <Text style={styles.rowVal}>{quantity} tiket</Text>
+          </View>
+          <View style={[styles.row, { marginTop: 8 }]}>
             <Text style={styles.totalLabel}>Total Bayar</Text>
-            <Text style={styles.totalVal}>{formatIDR(total)}</Text>
+            <Text style={styles.totalVal}>{formatRupiah(totalAmount)}</Text>
           </View>
         </View>
 
-        {/* Data Pembeli */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Data Pembeli</Text>
           <Text style={styles.inputLabel}>Nama Lengkap</Text>
@@ -138,7 +159,8 @@ export function CheckoutScreen() {
             style={styles.input}
             value={buyerName}
             onChangeText={setBuyerName}
-            placeholder="Nama sesuai KTP"
+            placeholder="Nama sesuai identitas"
+            placeholderTextColor={COLORS.textLight}
           />
           <Text style={styles.inputLabel}>Email</Text>
           <TextInput
@@ -148,6 +170,7 @@ export function CheckoutScreen() {
             keyboardType="email-address"
             autoCapitalize="none"
             placeholder="email@contoh.com"
+            placeholderTextColor={COLORS.textLight}
           />
           <Text style={styles.inputLabel}>Nomor HP / WhatsApp</Text>
           <TextInput
@@ -156,10 +179,10 @@ export function CheckoutScreen() {
             onChangeText={setBuyerPhone}
             keyboardType="phone-pad"
             placeholder="0812xxxxxxxx"
+            placeholderTextColor={COLORS.textLight}
           />
         </View>
 
-        {/* Metode Pembayaran */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Pilih Metode Pembayaran</Text>
           {PAYMENT_METHODS.map((m) => (
@@ -172,7 +195,6 @@ export function CheckoutScreen() {
           ))}
         </View>
 
-        {/* Syarat & Ketentuan */}
         <TouchableOpacity
           style={styles.termsRow}
           activeOpacity={0.8}
@@ -187,23 +209,26 @@ export function CheckoutScreen() {
             color={agreedTerms ? COLORS.blue700 : COLORS.textMuted}
           />
           <Text style={styles.termsText}>
-            Saya menyetujui Syarat & Ketentuan pembelian tiket resmi CONCERTIX serta kebijakan non-refund sepihak.
+            Saya menyetujui Syarat & Ketentuan pembelian tiket resmi Concertix.
           </Text>
         </TouchableOpacity>
       </ScrollView>
 
-      {/* Sticky Bottom Bar */}
       <View style={styles.stickyBar}>
         <View>
           <Text style={styles.stickyLabel}>Total Pembayaran</Text>
-          <Text style={styles.stickyPrice}>{formatIDR(total)}</Text>
+          <Text style={styles.stickyPrice}>{formatRupiah(totalAmount)}</Text>
         </View>
         <TouchableOpacity
-          style={[styles.payBtn, (isExpired || submitting) && styles.payBtnDisabled]}
-          disabled={isExpired || submitting}
-          onPress={handlePayNow}
+          style={[styles.payBtn, submitting && styles.payBtnDisabled]}
+          disabled={submitting}
+          onPress={handleCreateOrder}
         >
-          <Text style={styles.payBtnText}>{isExpired ? 'Expired' : submitting ? 'Memproses...' : 'Bayar Sekarang'}</Text>
+          {submitting ? (
+            <ActivityIndicator size="small" color="#ffffff" />
+          ) : (
+            <Text style={styles.payBtnText}>Buat Pesanan</Text>
+          )}
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -212,61 +237,90 @@ export function CheckoutScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.bgPage },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: COLORS.bgCard,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.borderLight,
+  },
+  backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: COLORS.bgPage,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  topTitle: { fontSize: 16, fontWeight: '800', color: COLORS.textMain },
+  scrollBody: { padding: 16, paddingBottom: 32 },
   card: {
     backgroundColor: COLORS.bgCard,
     borderRadius: RADIUS.xl,
     padding: 16,
     borderWidth: 1,
     borderColor: COLORS.borderLight,
-    marginBottom: 16,
-    ...SHADOWS.sm,
+    marginBottom: 14,
+    ...SHADOWS.card,
   },
-  cardTitle: { fontSize: 16, fontWeight: '800', color: COLORS.textMain, marginBottom: 10 },
-  eventName: { fontSize: 15, fontWeight: '800', color: COLORS.blue700, marginBottom: 2 },
-  meta: { fontSize: 13, color: COLORS.textMuted },
+  cardTitle: { fontSize: 15, fontWeight: '800', color: COLORS.textMain, marginBottom: 12 },
+  eventTitle: { fontSize: 16, fontWeight: '800', color: COLORS.textMain },
+  eventMeta: { fontSize: 12, color: COLORS.textMuted, marginTop: 4 },
   divider: { height: 1, backgroundColor: COLORS.borderSubtle, marginVertical: 12 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
   rowLabel: { fontSize: 13, color: COLORS.textMuted },
   rowVal: { fontSize: 13, fontWeight: '700', color: COLORS.textMain },
-  totalLabel: { fontSize: 15, fontWeight: '800', color: COLORS.textMain },
-  totalVal: { fontSize: 17, fontWeight: '900', color: COLORS.blue700 },
-  inputLabel: { fontSize: 12, fontWeight: '700', color: COLORS.textBody, marginBottom: 4, marginTop: 8 },
+  totalLabel: { fontSize: 14, fontWeight: '800', color: COLORS.textMain },
+  totalVal: { fontSize: 16, fontWeight: '900', color: COLORS.blue700 },
+  inputLabel: { fontSize: 12, fontWeight: '700', color: COLORS.textMain, marginBottom: 6, marginTop: 10 },
   input: {
     minHeight: 46,
-    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.bgPage,
     borderWidth: 1,
     borderColor: COLORS.borderLight,
-    backgroundColor: COLORS.bgPage,
-    paddingHorizontal: 12,
+    borderRadius: RADIUS.lg,
+    paddingHorizontal: 14,
     fontSize: 14,
     color: COLORS.textMain,
   },
-  termsRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingHorizontal: 4 },
-  termsText: { flex: 1, fontSize: 13, color: COLORS.textBody, lineHeight: 19 },
+  termsRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 },
+  termsText: { flex: 1, fontSize: 12, color: COLORS.textMuted, lineHeight: 18 },
   stickyBar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: COLORS.bgCard,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.borderLight,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    backgroundColor: COLORS.bgCard,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.borderLight,
   },
-  stickyLabel: { fontSize: 12, color: COLORS.textMuted, fontWeight: '600' },
+  stickyLabel: { fontSize: 11, color: COLORS.textMuted, fontWeight: '600' },
   stickyPrice: { fontSize: 18, fontWeight: '900', color: COLORS.blue700 },
   payBtn: {
     minHeight: 46,
+    minWidth: 148,
     paddingHorizontal: 22,
     borderRadius: RADIUS.lg,
     backgroundColor: COLORS.blue700,
-    justifyContent: 'center',
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  payBtnDisabled: { backgroundColor: COLORS.bgCardMuted },
-  payBtnText: { color: COLORS.textWhite, fontWeight: '800', fontSize: 15 },
+  payBtnDisabled: { opacity: 0.7 },
+  payBtnText: { fontSize: 14, fontWeight: '800', color: '#ffffff' },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.dangerBg,
+    borderWidth: 1,
+    borderColor: '#fecaca',
+    borderRadius: RADIUS.lg,
+    padding: 12,
+    marginBottom: 14,
+  },
+  errorText: { flex: 1, fontSize: 12, fontWeight: '700', color: COLORS.danger },
 });

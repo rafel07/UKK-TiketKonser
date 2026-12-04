@@ -93,7 +93,8 @@ export function Home() {
             onSubmit={handleSearchSubmit}
             style={{
               display: 'flex',
-              gap: 10,
+              flexWrap: 'wrap',
+              gap: 8,
               maxWidth: 680,
               background: '#ffffff',
               padding: 8,
@@ -101,7 +102,7 @@ export function Home() {
               boxShadow: '0 12px 30px rgba(0,0,0,0.2)',
             }}
           >
-            <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10, paddingLeft: 10 }}>
+            <div style={{ flex: '1 1 200px', display: 'flex', alignItems: 'center', gap: 10, paddingLeft: 10, minHeight: 40 }}>
               <Search size={18} color="#2563eb" />
               <input
                 type="text"
@@ -147,7 +148,7 @@ export function Home() {
             </p>
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 16 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 14 }}>
             {artists.map((artist) => {
               const isSelected = selectedArtistId === artist.id;
               return (

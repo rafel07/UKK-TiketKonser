@@ -543,14 +543,73 @@
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 640px) {
+  .lp-hero-section {
+    padding: 3rem 1rem 4.75rem;
+  }
+
+  .lp-hero-subtitle {
+    font-size: 0.94rem;
+    margin-bottom: 22px;
+  }
+
+  .lp-hero-cta-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
   .lp-hero-metrics {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 0.75rem 0.65rem;
     width: 100%;
   }
 
+  .lp-metric-cell {
+    padding: 0 4px;
+  }
+
+  .lp-metric-val {
+    font-size: 1.15rem;
+  }
+
+  .lp-metric-lbl {
+    font-size: 0.68rem;
+  }
+
+  .lp-dock-wrap {
+    margin-top: -2rem;
+    padding: 0 1rem;
+  }
+
+  .lp-container {
+    padding: 2.75rem 1rem 0;
+  }
+
+  .lp-featured-img-box {
+    height: 210px;
+  }
+
+  .lp-featured-content,
+  .lp-timeline-wrap,
+  .lp-contact-info-card,
+  .lp-contact-form-card {
+    padding: 1.35rem;
+  }
+
+  .lp-events-grid,
   .lp-bento-grid,
   .lp-timeline-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .lp-artists-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 380px) {
+  .lp-artists-strip {
     grid-template-columns: 1fr;
   }
 }

@@ -1,19 +1,23 @@
-import type { MobileConcertItem } from '../src/components/ConcertCard';
-import type { MobileOrderRecord } from '../src/data/mockConcerts';
+import { EventRecord, TicketCategoryRecord } from '../services/api';
 
-export type EventItem = MobileConcertItem;
-export type MainTabKey = 'Beranda' | 'Konser' | 'Tiket' | 'Pesanan' | 'Profil';
+export type MainTabKey = 'Home' | 'Events' | 'Tiket' | 'Pesanan';
 
 export type RootStackParamList = {
   Landing: undefined;
-  MainTabs: { initialTab?: MainTabKey } | undefined;
-  EventDetail: { event?: MobileConcertItem; id?: string };
+  MainTabs: { initialTab?: MainTabKey; artistId?: number } | undefined;
+  EventDetail: { eventId: number };
   Checkout: {
-    event: MobileConcertItem;
-    category: { id: string; name: string; price: number };
+    event: EventRecord;
+    category: TicketCategoryRecord;
     quantity: number;
   };
-  Payment: { order: MobileOrderRecord };
+  Payment: {
+    orderIdOrCode: number | string;
+  };
+  OrderDetail: {
+    orderIdOrCode: number | string;
+  };
+  Profile: undefined;
   Login: undefined;
   Register: undefined;
 };

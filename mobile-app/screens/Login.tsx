@@ -1,171 +1,222 @@
 import React, { useState } from 'react';
 import {
-  View,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-  Alert,
-  ActivityIndicator,
+  View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { RootStackParamList } from '../types/navigation';
-import { loginUser } from '../services/auth';
-import { loadMobilePurchaseIntent } from '../src/utils/purchaseIntent';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../types/navigation';
+import { COLORS, RADIUS, SHADOWS } from '../src/theme/tokens';
+import { clearAuthSession, loginUser } from '../services/api';
 
-export function LoginScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
+
+export default function LoginScreen({ navigation }: Props) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
-
-  const showAlert = (title: string, message: string) => {
-    setErrorMessage(message);
-    if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      window.alert(`${title}\n${message}`);
-    } else {
-      Alert.alert(title, message);
-    }
-  };
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   const handleLogin = async () => {
-    setErrorMessage('');
-    if (!email.trim() || !email.includes('@')) {
-      showAlert('Data belum lengkap', 'Masukkan format email yang valid.');
-      return;
-    }
-    if (!password) {
-      showAlert('Data belum lengkap', 'Masukkan password Anda.');
+    setErrorMsg('');
+    if (!email.trim() || !password) {
+      setErrorMsg('Email dan kata sandi wajib diisi.');
       return;
     }
 
-    setIsSubmitting(true);
+    setLoading(true);
     try {
-      await loginUser(email.trim().toLowerCase(), password);
-      const intent = await loadMobilePurchaseIntent();
-      if (intent && navigation.canGoBack()) {
-        navigation.goBack();
-      } else if (intent) {
-        navigation.navigate('EventDetail', { id: intent.concertId });
-      } else {
-        navigation.navigate('MainTabs');
+      const data = await loginUser({ email: email.trim(), password });
+      const role = String(data.user.role || 'USER').toUpperCase();
+      if (role === 'ADMIN' || role === 'SUPERADMIN') {
+        await clearAuthSession();
+        setErrorMsg('Akun Admin / Superadmin hanya digunakan pada panel web.');
+        return;
       }
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Login gagal. Silakan coba kembali.';
-      showAlert('Login Gagal', msg);
+
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'MainTabs', params: { initialTab: 'Home' } }],
+      });
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Login gagal, periksa email dan kata sandi.');
     } finally {
-      setIsSubmitting(false);
+      setLoading(false);
     }
   };
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={styles.content}>
-        <Text style={styles.logo}>CONCERTIX</Text>
-        <Text style={styles.heading}>Selamat Datang!</Text>
-        <Text style={styles.subheading}>Silakan masuk untuk melanjutkan pesanan tiket Anda.</Text>
-
-        {errorMessage ? (
-          <View style={styles.errorBanner}>
-            <Text style={styles.errorBannerText}>{errorMessage}</Text>
-          </View>
-        ) : null}
-
-        <View style={styles.formGroup}>
-          <Text style={styles.label}>Email</Text>
-          <TextInput
-            value={email}
-            onChangeText={(t) => { setEmail(t); setErrorMessage(''); }}
-            placeholder="Masukkan email Anda"
-            placeholderTextColor="#94a3b8"
-            style={styles.input}
-            keyboardType="email-address"
-            autoCapitalize="none"
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Text style={styles.label}>Password</Text>
-          <TextInput
-            value={password}
-            onChangeText={(t) => { setPassword(t); setErrorMessage(''); }}
-            placeholder="Masukkan password Anda"
-            placeholderTextColor="#94a3b8"
-            secureTextEntry
-            style={styles.input}
-          />
-        </View>
-
-        <TouchableOpacity
-          style={[styles.button, isSubmitting && styles.buttonDisabled]}
-          onPress={handleLogin}
-          disabled={isSubmitting}
-        >
-          {isSubmitting ? (
-            <ActivityIndicator color="#ffffff" />
-          ) : (
-            <Text style={styles.buttonText}>Masuk</Text>
-          )}
-        </TouchableOpacity>
-
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>Belum punya akun? </Text>
-          <TouchableOpacity onPress={() => navigation.navigate('Register')}>
-            <Text style={styles.link}>Daftar Sekarang</Text>
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView contentContainerStyle={styles.scrollBody} keyboardShouldPersistTaps="handled">
+          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+            <Ionicons name="arrow-back" size={20} color={COLORS.textMain} />
+            <Text style={styles.backText}>Kembali</Text>
           </TouchableOpacity>
-        </View>
-      </View>
-    </KeyboardAvoidingView>
+
+          <View style={styles.card}>
+            <View style={styles.badge}>
+              <Ionicons name="ticket" size={22} color={COLORS.blue900} />
+            </View>
+            <Text style={styles.title}>Masuk ke Concertix</Text>
+            <Text style={styles.subtitle}>
+              Login menggunakan akun pembeli untuk memesan tiket dan melihat E-Ticket QR Anda.
+            </Text>
+
+            {!!errorMsg && (
+              <View style={styles.errorBox}>
+                <Ionicons name="alert-circle" size={18} color={COLORS.danger} />
+                <Text style={styles.errorText}>{errorMsg}</Text>
+              </View>
+            )}
+
+            <Text style={styles.label}>Email</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="nama@email.com"
+              placeholderTextColor={COLORS.textLight}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              value={email}
+              onChangeText={setEmail}
+            />
+
+            <Text style={styles.label}>Kata Sandi</Text>
+            <View style={styles.passwordWrap}>
+              <TextInput
+                style={styles.passwordInput}
+                placeholder="Masukkan kata sandi"
+                placeholderTextColor={COLORS.textLight}
+                secureTextEntry={!showPassword}
+                value={password}
+                onChangeText={setPassword}
+              />
+              <TouchableOpacity style={styles.eyeBtn} onPress={() => setShowPassword((v) => !v)}>
+                <Ionicons
+                  name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                  size={20}
+                  color={COLORS.textMuted}
+                />
+              </TouchableOpacity>
+            </View>
+
+            <TouchableOpacity
+              style={[styles.submitBtn, loading && styles.submitDisabled]}
+              disabled={loading}
+              onPress={handleLogin}
+            >
+              {loading ? (
+                <ActivityIndicator color="#ffffff" size="small" />
+              ) : (
+                <Text style={styles.submitText}>Masuk Sekarang</Text>
+              )}
+            </TouchableOpacity>
+
+            <View style={styles.footerRow}>
+              <Text style={styles.footerText}>Belum punya akun?</Text>
+              <TouchableOpacity onPress={() => navigation.replace('Register')}>
+                <Text style={styles.footerLink}>Daftar Akun</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#ffffff' },
-  content: { flex: 1, padding: 24, justifyContent: 'center' },
-  logo: { color: '#2563eb', fontSize: 24, fontWeight: '900', marginBottom: 24 },
-  heading: { color: '#1e293b', fontSize: 32, fontWeight: '800', marginBottom: 8 },
-  subheading: { color: '#64748b', fontSize: 15, marginBottom: 24, lineHeight: 22 },
-  errorBanner: {
-    backgroundColor: '#fef2f2',
-    borderWidth: 1,
-    borderColor: '#fca5a5',
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 20,
-  },
-  errorBannerText: { color: '#b91c1c', fontSize: 14, fontWeight: '600', textAlign: 'center' },
-  formGroup: { marginBottom: 16 },
-  label: { color: '#334155', fontSize: 14, fontWeight: '600', marginBottom: 8 },
-  input: {
-    backgroundColor: '#f8fafc',
-    color: '#1e293b',
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    fontSize: 15,
-  },
-  button: {
-    backgroundColor: '#2563eb',
-    padding: 16,
-    borderRadius: 12,
+  container: { flex: 1, backgroundColor: COLORS.bgPage },
+  scrollBody: { padding: 20, flexGrow: 1, justifyContent: 'center' },
+  backBtn: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 12,
-    shadowColor: '#2563eb',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
+    gap: 6,
+    alignSelf: 'flex-start',
+    marginBottom: 16,
   },
-  buttonDisabled: { opacity: 0.7 },
-  buttonText: { color: '#ffffff', fontWeight: '700', fontSize: 16 },
-  footer: { flexDirection: 'row', justifyContent: 'center', marginTop: 32 },
-  footerText: { color: '#64748b' },
-  link: { color: '#2563eb', fontWeight: '700' },
+  backText: { fontSize: 14, fontWeight: '700', color: COLORS.textMain },
+  card: {
+    backgroundColor: COLORS.bgCard,
+    borderRadius: RADIUS.xxl,
+    padding: 22,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    ...SHADOWS.card,
+  },
+  badge: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: COLORS.yellow400,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  title: { fontSize: 22, fontWeight: '900', color: COLORS.textMain, marginBottom: 6 },
+  subtitle: { fontSize: 13, color: COLORS.textMuted, lineHeight: 19, marginBottom: 18 },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.dangerBg,
+    borderRadius: RADIUS.lg,
+    padding: 12,
+    marginBottom: 14,
+  },
+  errorText: { flex: 1, fontSize: 12, fontWeight: '600', color: COLORS.danger },
+  label: { fontSize: 13, fontWeight: '700', color: COLORS.textMain, marginBottom: 6, marginTop: 10 },
+  input: {
+    minHeight: 48,
+    backgroundColor: COLORS.bgPage,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    borderRadius: RADIUS.lg,
+    paddingHorizontal: 14,
+    fontSize: 14,
+    color: COLORS.textMain,
+  },
+  passwordWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 48,
+    backgroundColor: COLORS.bgPage,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    borderRadius: RADIUS.lg,
+  },
+  passwordInput: { flex: 1, paddingHorizontal: 14, fontSize: 14, color: COLORS.textMain },
+  eyeBtn: { paddingHorizontal: 14, paddingVertical: 12 },
+  submitBtn: {
+    minHeight: 48,
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.blue700,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 22,
+  },
+  submitDisabled: { opacity: 0.7 },
+  submitText: { color: '#ffffff', fontSize: 15, fontWeight: '800' },
+  footerRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 18,
+  },
+  footerText: { fontSize: 13, color: COLORS.textMuted },
+  footerLink: { fontSize: 13, fontWeight: '800', color: COLORS.blue700 },
 });
-
-export default LoginScreen;

@@ -1,96 +1,87 @@
-import React, { useEffect } from 'react';
-import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Platform, StatusBar, View } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { LandingScreen } from './screens/Landing';
-import { MainTabsScreen } from './screens/MainTabs';
-import { EventDetailScreen } from './screens/EventDetail';
-import { CheckoutScreen } from './screens/Checkout';
-import { PaymentScreen } from './screens/Payment';
-import { LoginScreen } from './screens/Login';
-import { RegisterScreen } from './screens/Register';
-import type { RootStackParamList } from './types/navigation';
+import { RootStackParamList } from './types/navigation';
 import { COLORS } from './src/theme/tokens';
+import { clearAuthSession, getAuthToken, getMe, getStoredUser } from './services/api';
+
+import LandingScreen from './screens/Landing';
+import MainTabsScreen from './screens/MainTabs';
+import EventDetailScreen from './screens/EventDetail';
+import CheckoutScreen from './screens/Checkout';
+import PaymentScreen from './screens/Payment';
+import OrderDetailScreen from './screens/OrderDetail';
+import ProfileScreen from './screens/Profile';
+import LoginScreen from './screens/Login';
+import RegisterScreen from './screens/Register';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-const ConcertixTheme = {
-  ...DefaultTheme,
-  colors: {
-    ...DefaultTheme.colors,
-    primary: COLORS.blue700,
-    background: COLORS.bgPage,
-    card: COLORS.bgCard,
-    text: COLORS.textMain,
-    border: COLORS.borderLight,
-  },
-};
-
-const linking = {
-  prefixes: ['tiketapp://', 'concertix://'],
-  config: {
-    screens: {
-      Landing: '',
-      MainTabs: 'app',
-      EventDetail: 'concert/:id',
-      Login: 'login',
-      Register: 'register',
-    },
-  },
-};
-
 export default function App() {
-  useEffect(() => {
-    if (typeof document !== 'undefined') {
-      document.title = 'Concertix — Platform Tiket Konser & Festival Musik #1 Indonesia';
-      const setFavicon = (url: string) => {
-        let link: HTMLLinkElement | null = document.querySelector("link[rel~='icon']");
-        if (!link) {
-          link = document.createElement('link');
-          link.rel = 'icon';
-          document.head.appendChild(link);
-        }
-        link.type = 'image/png';
-        link.href = url;
+  const [initialRoute, setInitialRoute] = useState<'Landing' | 'MainTabs' | null>(null);
 
-        let shortcut: HTMLLinkElement | null = document.querySelector("link[rel~='shortcut']");
-        if (!shortcut) {
-          shortcut = document.createElement('link');
-          shortcut.rel = 'shortcut icon';
-          document.head.appendChild(shortcut);
-        }
-        shortcut.type = 'image/png';
-        shortcut.href = url;
-      };
-      setFavicon('/concertix-icon.png');
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.title = 'Concertix — Platform Tiket Konser & Festival Musik #1 Indonesia';
     }
   }, []);
 
+  useEffect(() => {
+    (async () => {
+      try {
+        const [token, user] = await Promise.all([getAuthToken(), getStoredUser()]);
+        if (token && user) {
+          const role = String(user.role || 'USER').toUpperCase();
+          if (role === 'USER' || role === 'CUSTOMER') {
+            try {
+              await getMe();
+              setInitialRoute('MainTabs');
+              return;
+            } catch {
+              await clearAuthSession();
+            }
+          } else {
+            await clearAuthSession();
+          }
+        }
+      } catch {}
+      setInitialRoute('Landing');
+    })();
+  }, []);
+
+  if (!initialRoute) {
+    return (
+      <SafeAreaProvider>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.bgPage }}>
+          <ActivityIndicator size="large" color={COLORS.blue700} />
+        </View>
+      </SafeAreaProvider>
+    );
+  }
+
   return (
     <SafeAreaProvider>
-      <NavigationContainer
-        theme={ConcertixTheme}
-        linking={linking}
-        documentTitle={{
-          formatter: () => 'Concertix — Platform Tiket Konser & Festival Musik #1 Indonesia',
-        }}
-      >
+      <NavigationContainer>
+        <StatusBar barStyle="dark-content" />
         <Stack.Navigator
-          initialRouteName="Landing"
+          initialRouteName={initialRoute}
           screenOptions={{
-            headerStyle: { backgroundColor: COLORS.bgCard },
-            headerTintColor: COLORS.textMain,
-            headerTitleStyle: { fontWeight: '700' },
-            headerShadowVisible: false,
+            headerShown: false,
+            contentStyle: { backgroundColor: COLORS.bgPage },
+            animation: 'slide_from_right',
           }}
         >
-          <Stack.Screen name="Landing" component={LandingScreen} options={{ headerShown: false }} />
-          <Stack.Screen name="MainTabs" component={MainTabsScreen} options={{ headerShown: false }} />
-          <Stack.Screen name="EventDetail" component={EventDetailScreen} options={{ headerShown: false }} />
-          <Stack.Screen name="Checkout" component={CheckoutScreen} options={{ title: 'Checkout Tiket' }} />
-          <Stack.Screen name="Payment" component={PaymentScreen} options={{ title: 'Pembayaran' }} />
-          <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
-          <Stack.Screen name="Register" component={RegisterScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="Landing" component={LandingScreen} />
+          <Stack.Screen name="MainTabs" component={MainTabsScreen} />
+          <Stack.Screen name="EventDetail" component={EventDetailScreen} />
+          <Stack.Screen name="Checkout" component={CheckoutScreen} />
+          <Stack.Screen name="Payment" component={PaymentScreen} />
+          <Stack.Screen name="OrderDetail" component={OrderDetailScreen} />
+          <Stack.Screen name="Profile" component={ProfileScreen} />
+          <Stack.Screen name="Login" component={LoginScreen} />
+          <Stack.Screen name="Register" component={RegisterScreen} />
         </Stack.Navigator>
       </NavigationContainer>
     </SafeAreaProvider>

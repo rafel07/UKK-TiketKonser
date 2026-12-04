@@ -8,11 +8,12 @@ import {
   ChevronDown,
   LogOut,
   LayoutDashboard,
-  Compass,
+  Home as HomeIcon,
   Calendar,
-  Sparkles,
-  ShieldCheck,
   CreditCard,
+  LogIn,
+  UserPlus,
+  ShieldCheck,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import './CustomerLayout.css';
@@ -76,6 +77,7 @@ export function CustomerLayout() {
       navigate('/login');
       return;
     }
+    setMobileMenuOpen(false);
     if (searchQuery.trim()) {
       navigate(`/events?search=${encodeURIComponent(searchQuery.trim())}`);
     } else {
@@ -99,7 +101,8 @@ export function CustomerLayout() {
             <img
               src="/concertix-logo.png"
               alt="CONCERTIX"
-              style={{ height: 38, width: 'auto', objectFit: 'contain', display: 'block' }}
+              className="navbar-brand-logo"
+              style={{ height: 36, width: 'auto', objectFit: 'contain', display: 'block' }}
             />
           </Link>
 
@@ -201,7 +204,7 @@ export function CustomerLayout() {
                     )}
 
                     <Link to="/home" className="dropdown-item">
-                      <Compass size={16} /> Halaman Home
+                      <HomeIcon size={16} /> Halaman Home
                     </Link>
 
                     {user.role === 'USER' && (
@@ -250,6 +253,20 @@ export function CustomerLayout() {
 
         {mobileMenuOpen && (
           <div className="mobile-drawer animate-fade-in">
+            {!isLandingPage && user && (
+              <form className="mobile-search-form" onSubmit={handleSearchSubmit}>
+                <input
+                  type="text"
+                  placeholder="Cari konser atau artist..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+                <button type="submit" className="btn btn-primary btn-sm">
+                  Cari
+                </button>
+              </form>
+            )}
+
             <nav className="mobile-nav-list">
               {isLandingPage ? (
                 <>
@@ -276,7 +293,7 @@ export function CustomerLayout() {
                       </button>
                     </>
                   ) : (
-                    <div className="mobile-auth-actions" style={{ display: 'flex', gap: 8 }}>
+                    <div className="mobile-auth-actions">
                       <Link to="/login" className="btn btn-outline" onClick={() => setMobileMenuOpen(false)}>Masuk</Link>
                       <Link to="/register" className="btn btn-primary" onClick={() => setMobileMenuOpen(false)}>Daftar</Link>
                     </div>
@@ -291,7 +308,7 @@ export function CustomerLayout() {
                       <Link to="/tickets" onClick={() => setMobileMenuOpen(false)}>
                         Tiket Saya ({activeTicketCount})
                       </Link>
-                      <Link to="/orders" onClick={() => setMobileMenuOpen(false)}>Riwayat Pesanan</Link>
+                      <Link to="/orders" onClick={() => setMobileMenuOpen(false)}>Pesanan</Link>
                     </>
                   )}
                   <Link to="/profile" onClick={() => setMobileMenuOpen(false)}>Profil</Link>
@@ -305,7 +322,7 @@ export function CustomerLayout() {
               ) : (
                 <>
                   <Link to="/" onClick={() => setMobileMenuOpen(false)}>Beranda</Link>
-                  <div className="mobile-auth-actions" style={{ display: 'flex', gap: 8 }}>
+                  <div className="mobile-auth-actions">
                     <Link to="/login" className="btn btn-outline" onClick={() => setMobileMenuOpen(false)}>Masuk</Link>
                     <Link to="/register" className="btn btn-primary" onClick={() => setMobileMenuOpen(false)}>Daftar</Link>
                   </div>
@@ -320,48 +337,111 @@ export function CustomerLayout() {
         <Outlet />
       </main>
 
-      <div className="concertix-mobile-bottom-bar mobile-only">
+      <nav className="concertix-mobile-bottom-bar mobile-only" aria-label="Navigasi Mobile">
         {user ? (
-          <>
-            <Link to="/home" className={`bottom-bar-item ${location.pathname === '/home' ? 'active' : ''}`}>
-              <Compass size={20} />
-              <span>Home</span>
-            </Link>
-            <Link to="/events" className={`bottom-bar-item ${location.pathname === '/events' ? 'active' : ''}`}>
-              <Calendar size={20} />
-              <span>Events</span>
-            </Link>
-            {user.role === 'USER' && (
-              <Link to="/tickets" className={`bottom-bar-item ${location.pathname === '/tickets' ? 'active' : ''}`}>
-                <div className="bottom-ticket-icon">
-                  <Ticket size={20} />
+          user.role === 'USER' ? (
+            <>
+              <Link to="/home" className={`bottom-bar-item ${location.pathname === '/home' ? 'active' : ''}`}>
+                <div className="bottom-bar-icon-wrap">
+                  <HomeIcon size={19} />
+                </div>
+                <span className="bottom-bar-label">Home</span>
+              </Link>
+              <Link to="/events" className={`bottom-bar-item ${location.pathname.startsWith('/events') ? 'active' : ''}`}>
+                <div className="bottom-bar-icon-wrap">
+                  <Calendar size={19} />
+                </div>
+                <span className="bottom-bar-label">Events</span>
+              </Link>
+              <Link to="/tickets" className={`bottom-bar-item ${location.pathname.startsWith('/tickets') ? 'active' : ''}`}>
+                <div className="bottom-bar-icon-wrap bottom-ticket-icon">
+                  <Ticket size={19} />
                   {activeTicketCount > 0 && <span className="dot-badge">{activeTicketCount}</span>}
                 </div>
-                <span>Tiket</span>
+                <span className="bottom-bar-label">Tiket Saya ({activeTicketCount})</span>
               </Link>
-            )}
-            <Link to="/profile" className={`bottom-bar-item ${location.pathname === '/profile' ? 'active' : ''}`}>
-              <User size={20} />
-              <span>Profil</span>
-            </Link>
-          </>
+              <Link to="/orders" className={`bottom-bar-item ${location.pathname.startsWith('/orders') || location.pathname.startsWith('/payment') ? 'active' : ''}`}>
+                <div className="bottom-bar-icon-wrap">
+                  <CreditCard size={19} />
+                </div>
+                <span className="bottom-bar-label">Pesanan</span>
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link to="/home" className={`bottom-bar-item ${location.pathname === '/home' ? 'active' : ''}`}>
+                <div className="bottom-bar-icon-wrap">
+                  <HomeIcon size={19} />
+                </div>
+                <span className="bottom-bar-label">Home</span>
+              </Link>
+              <Link to="/events" className={`bottom-bar-item ${location.pathname.startsWith('/events') ? 'active' : ''}`}>
+                <div className="bottom-bar-icon-wrap">
+                  <Calendar size={19} />
+                </div>
+                <span className="bottom-bar-label">Events</span>
+              </Link>
+              <Link to="/admin" className={`bottom-bar-item ${location.pathname.startsWith('/admin') ? 'active' : ''}`}>
+                <div className="bottom-bar-icon-wrap">
+                  <LayoutDashboard size={19} />
+                </div>
+                <span className="bottom-bar-label">Admin</span>
+              </Link>
+              <Link to="/profile" className={`bottom-bar-item ${location.pathname === '/profile' ? 'active' : ''}`}>
+                <div className="bottom-bar-icon-wrap">
+                  <User size={19} />
+                </div>
+                <span className="bottom-bar-label">Profil</span>
+              </Link>
+            </>
+          )
         ) : (
           <>
-            <Link to="/" className={`bottom-bar-item ${location.pathname === '/' ? 'active' : ''}`}>
-              <Compass size={20} />
-              <span>Beranda</span>
-            </Link>
+            <a
+              href="#beranda"
+              onClick={(e) => {
+                if (isLandingPage) {
+                  e.preventDefault();
+                  scrollToSection('beranda');
+                }
+              }}
+              className={`bottom-bar-item ${isLandingPage ? 'active' : ''}`}
+            >
+              <div className="bottom-bar-icon-wrap">
+                <HomeIcon size={19} />
+              </div>
+              <span className="bottom-bar-label">Beranda</span>
+            </a>
+            <a
+              href="#event"
+              onClick={(e) => {
+                if (isLandingPage) {
+                  e.preventDefault();
+                  scrollToSection('event');
+                }
+              }}
+              className="bottom-bar-item"
+            >
+              <div className="bottom-bar-icon-wrap">
+                <Calendar size={19} />
+              </div>
+              <span className="bottom-bar-label">Event</span>
+            </a>
             <Link to="/login" className={`bottom-bar-item ${location.pathname === '/login' ? 'active' : ''}`}>
-              <User size={20} />
-              <span>Masuk</span>
+              <div className="bottom-bar-icon-wrap">
+                <LogIn size={19} />
+              </div>
+              <span className="bottom-bar-label">Masuk</span>
             </Link>
             <Link to="/register" className={`bottom-bar-item ${location.pathname === '/register' ? 'active' : ''}`}>
-              <Sparkles size={20} />
-              <span>Daftar</span>
+              <div className="bottom-bar-icon-wrap">
+                <UserPlus size={19} />
+              </div>
+              <span className="bottom-bar-label">Daftar</span>
             </Link>
           </>
         )}
-      </div>
+      </nav>
 
       <footer className="concertix-footer">
         <div className="footer-main-container" style={{ paddingTop: '2.5rem' }}>
