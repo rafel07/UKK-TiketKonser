@@ -1,83 +1,62 @@
 import { Request, Response, NextFunction } from 'express';
 import {
-  getPendingEventsService,
-  approveEventService,
-  rejectEventService,
+  getDashboardStatsService,
   getAllUsersService,
-  getUserDetailsService,
+  createUserBySuperadminService,
+  updateUserBySuperadminService,
   suspendUserService,
   activateUserService,
-  getDashboardStatsService,
-  createStaffService,
-  getAllStaffService,
-  assignStaffToEventService,
-  getEventStaffAssignmentsService,
+  deleteUserService,
+  getAllAdminTicketsService,
+  createAdminTicketService,
+  updateAdminTicketService,
+  deleteAdminTicketService,
+  updateOrderStatusByAdminService,
+  getSelectableBuyersService,
 } from '../services/admin.service';
-import {
-  verifyManualPaymentAndIssueTicketsService,
-  refundTicketService,
-  cancelEventAndFlagOrdersService,
-  getAdminEventAnalyticsService,
-  resetStaffPasswordService,
-  setStaffActiveStatusService,
-  getAdminScanLogsService,
-} from '../services/admin-ops.service';
-import { sendSuccess } from '../utils/response';
+import { getSystemLogsService } from '../services/system-log.service';
+import { getAllOrdersService } from '../services/order.service';
+import { sendSuccess, sendCreated } from '../utils/response';
 
-// GET /api/admin/events/pending — Get pending events for approval
-export const getPendingEvents = async (
-  req: Request,
+const actorFromReq = (req: Request) => ({
+  userId: req.user?.userId,
+  email: req.user?.email,
+  role: req.user?.role,
+  ipAddress: req.ip,
+});
+
+export const getDashboardStats = async (
+  _req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> => {
   try {
-    const page = Number(req.query.page) || 1;
-    const limit = Number(req.query.limit) || 20;
-
-    const result = await getPendingEventsService(page, limit);
-
-    sendSuccess(res, 'Daftar event yang menunggu approval berhasil diambil', result);
+    const stats = await getDashboardStatsService();
+    sendSuccess(res, 'Statistik dashboard berhasil diambil', stats);
   } catch (error) {
     next(error);
   }
 };
 
-// PATCH /api/admin/events/:id/approve — Approve event
-export const approveEvent = async (
+export const getSystemLogs = async (
   req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> => {
   try {
-    const eventId = parseInt(req.params.id, 10);
-
-    const result = await approveEventService(eventId, req.user!.userId);
-
-    sendSuccess(res, result.message, { eventId });
+    const result = await getSystemLogsService({
+      action: typeof req.query.action === 'string' ? req.query.action : undefined,
+      entityType: typeof req.query.entityType === 'string' ? req.query.entityType : undefined,
+      search: typeof req.query.search === 'string' ? req.query.search : undefined,
+      page: Number(req.query.page) || 1,
+      limit: Number(req.query.limit) || 50,
+    });
+    sendSuccess(res, 'System logs berhasil diambil', result);
   } catch (error) {
     next(error);
   }
 };
 
-// PATCH /api/admin/events/:id/reject — Reject event
-export const rejectEvent = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const eventId = parseInt(req.params.id, 10);
-    const { reason } = req.body;
-
-    const result = await rejectEventService(eventId, req.user!.userId, reason);
-
-    sendSuccess(res, result.message, { eventId });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// GET /api/admin/users — Get all users
 export const getAllUsers = async (
   req: Request,
   res: Response,
@@ -85,35 +64,42 @@ export const getAllUsers = async (
 ): Promise<void> => {
   try {
     const page = Number(req.query.page) || 1;
-    const limit = Number(req.query.limit) || 20;
+    const limit = Number(req.query.limit) || 50;
     const role = typeof req.query.role === 'string' ? req.query.role : undefined;
-
     const result = await getAllUsersService(page, limit, role);
-
     sendSuccess(res, 'Daftar user berhasil diambil', result);
   } catch (error) {
     next(error);
   }
 };
 
-// GET /api/admin/users/:id — Get user details
-export const getUserDetails = async (
+export const createUserBySuperadmin = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const user = await createUserBySuperadminService(req.body, actorFromReq(req));
+    sendCreated(res, 'User berhasil dibuat', user);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateUserBySuperadmin = async (
   req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> => {
   try {
     const userId = parseInt(req.params.id, 10);
-
-    const user = await getUserDetailsService(userId);
-
-    sendSuccess(res, 'Data user berhasil diambil', user);
+    const user = await updateUserBySuperadminService(userId, req.body, actorFromReq(req));
+    sendSuccess(res, 'Data user berhasil diperbarui', user);
   } catch (error) {
     next(error);
   }
 };
 
-// PATCH /api/admin/users/:id/suspend — Suspend user
 export const suspendUser = async (
   req: Request,
   res: Response,
@@ -121,16 +107,13 @@ export const suspendUser = async (
 ): Promise<void> => {
   try {
     const userId = parseInt(req.params.id, 10);
-
-    const result = await suspendUserService(userId);
-
+    const result = await suspendUserService(userId, actorFromReq(req));
     sendSuccess(res, result.message, { userId });
   } catch (error) {
     next(error);
   }
 };
 
-// PATCH /api/admin/users/:id/activate — Activate user
 export const activateUser = async (
   req: Request,
   res: Response,
@@ -138,197 +121,119 @@ export const activateUser = async (
 ): Promise<void> => {
   try {
     const userId = parseInt(req.params.id, 10);
-
-    const result = await activateUserService(userId);
-
+    const result = await activateUserService(userId, actorFromReq(req));
     sendSuccess(res, result.message, { userId });
   } catch (error) {
     next(error);
   }
 };
 
-// GET /api/admin/dashboard/stats — Get dashboard statistics
-export const getDashboardStats = async (
+export const deleteUser = async (
   req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> => {
   try {
-    const stats = await getDashboardStatsService();
-
-    sendSuccess(res, 'Statistik dashboard berhasil diambil', stats);
+    const userId = parseInt(req.params.id, 10);
+    await deleteUserService(userId, actorFromReq(req));
+    sendSuccess(res, 'User berhasil dihapus');
   } catch (error) {
     next(error);
   }
 };
 
-// POST /api/admin/staff — Tambah petugas (Admin only)
-export const createStaff = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const { name, email, phone, password } = req.body;
-    const staff = await createStaffService({ name, email, phone, password });
-    sendSuccess(res, 'Petugas berhasil dibuat', staff);
-  } catch (error) {
-    next(error);
-  }
-};
-
-// GET /api/admin/staff — Ambil seluruh daftar petugas
-export const getAllStaff = async (
-  _req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const staffList = await getAllStaffService();
-    sendSuccess(res, 'Daftar petugas berhasil diambil', staffList);
-  } catch (error) {
-    next(error);
-  }
-};
-
-// POST /api/admin/events/:eventId/staff — Assign petugas ke event
-export const assignStaffToEvent = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const eventId = parseInt(req.params.eventId, 10);
-    const { staffId, assignmentType, gateId } = req.body;
-    const result = await assignStaffToEventService({ eventId, staffId, assignmentType, gateId });
-    sendSuccess(res, result.message);
-  } catch (error) {
-    next(error);
-  }
-};
-
-// GET /api/admin/events/:eventId/staff — Ambil petugas yang ditugaskan ke event
-export const getEventStaff = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const eventId = parseInt(req.params.eventId, 10);
-    const staff = await getEventStaffAssignmentsService(eventId);
-    sendSuccess(res, 'Petugas yang ditugaskan berhasil diambil', staff);
-  } catch (error) {
-    next(error);
-  }
-};
-
-// POST /api/admin/orders/:orderId/verify-manual
-export const verifyManualOrder = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const orderId = parseInt(req.params.orderId, 10);
-    const result = await verifyManualPaymentAndIssueTicketsService(orderId);
-    sendSuccess(res, 'Pembayaran berhasil diverifikasi dan tiket diterbitkan', result);
-  } catch (error) {
-    next(error);
-  }
-};
-
-// POST /api/admin/tickets/:ticketId/refund
-export const refundTicket = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const ticketId = parseInt(req.params.ticketId, 10);
-    const { reason, restoreStock = true } = req.body;
-    const result = await refundTicketService(ticketId, reason, Boolean(restoreStock));
-    sendSuccess(res, 'Tiket berhasil dibatalkan / direfund', result);
-  } catch (error) {
-    next(error);
-  }
-};
-
-// POST /api/admin/events/:eventId/cancel
-export const cancelEvent = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const eventId = parseInt(req.params.eventId, 10);
-    const { reason } = req.body;
-    const result = await cancelEventAndFlagOrdersService(eventId, reason);
-    sendSuccess(res, 'Event dibatalkan dan order terkait ditandai untuk refund', result);
-  } catch (error) {
-    next(error);
-  }
-};
-
-// GET /api/admin/events/:eventId/analytics
-export const getEventAnalytics = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const eventId = parseInt(req.params.eventId, 10);
-    const result = await getAdminEventAnalyticsService(eventId);
-    sendSuccess(res, 'Analitik event berhasil diambil', result);
-  } catch (error) {
-    next(error);
-  }
-};
-
-// PATCH /api/admin/staff/:staffId/reset-password
-export const resetStaffPassword = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const staffId = parseInt(req.params.staffId, 10);
-    const { newPassword } = req.body;
-    const result = await resetStaffPasswordService(staffId, newPassword);
-    sendSuccess(res, result.message, result);
-  } catch (error) {
-    next(error);
-  }
-};
-
-// PATCH /api/admin/staff/:staffId/status
-export const setStaffStatus = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const staffId = parseInt(req.params.staffId, 10);
-    const { isActive } = req.body;
-    const result = await setStaffActiveStatusService(staffId, Boolean(isActive));
-    sendSuccess(res, 'Status petugas berhasil diperbarui', result);
-  } catch (error) {
-    next(error);
-  }
-};
-
-// GET /api/admin/scan-logs
-export const getScanLogs = async (
+export const getAdminTickets = async (
   req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> => {
   try {
     const eventId = req.query.eventId ? parseInt(String(req.query.eventId), 10) : undefined;
-    const limit = req.query.limit ? parseInt(String(req.query.limit), 10) : 100;
-    const logs = await getAdminScanLogsService(eventId, limit);
-    sendSuccess(res, 'Log scan berhasil diambil', logs);
+    const status = typeof req.query.status === 'string' ? req.query.status : undefined;
+    const tickets = await getAllAdminTicketsService(eventId, status);
+    sendSuccess(res, 'Daftar tiket berhasil diambil', tickets);
   } catch (error) {
     next(error);
   }
 };
 
+export const createAdminTicket = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const created = await createAdminTicketService(req.body, actorFromReq(req));
+    sendCreated(res, 'Tiket berhasil diterbitkan', created);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateAdminTicket = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const ticketId = parseInt(req.params.ticketId, 10);
+    const updated = await updateAdminTicketService(ticketId, req.body, actorFromReq(req));
+    sendSuccess(res, 'Tiket berhasil diperbarui', updated);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteAdminTicket = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const ticketId = parseInt(req.params.ticketId, 10);
+    await deleteAdminTicketService(ticketId, actorFromReq(req));
+    sendSuccess(res, 'Tiket berhasil dihapus');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getAdminOrders = async (
+  _req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const orders = await getAllOrdersService();
+    sendSuccess(res, 'Daftar pesanan berhasil diambil', orders);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateAdminOrderStatus = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const orderId = parseInt(req.params.orderId, 10);
+    const result = await updateOrderStatusByAdminService(orderId, req.body.status, actorFromReq(req));
+    sendSuccess(res, 'Status pesanan berhasil diperbarui', result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getSelectableBuyers = async (
+  _req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const buyers = await getSelectableBuyersService();
+    sendSuccess(res, 'Daftar pembeli berhasil diambil', buyers);
+  } catch (error) {
+    next(error);
+  }
+};

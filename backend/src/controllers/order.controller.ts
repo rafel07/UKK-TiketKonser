@@ -1,35 +1,75 @@
 import { Request, Response, NextFunction } from 'express';
 import {
   createOrderService,
+  confirmOrderPaymentService,
+  cancelOrderService,
   getAllOrdersService,
   getOrderByIdService,
   getMyOrdersService,
   uploadPaymentProofService,
-  verifyPaymentService,
 } from '../services/order.service';
 import { sendSuccess, sendCreated } from '../utils/response';
 import { AppError } from '../middlewares/error.middleware';
 
-const parseId = (param: string): number | null => {
-  const id = parseInt(param, 10);
-  return isNaN(id) ? null : id;
-};
-
-// POST /api/orders — Customer only
 export const createOrder = async (
   req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> => {
   try {
-    const order = await createOrderService(req.user!.userId, req.body);
+    const order = await createOrderService(req.user!.userId, req.body, {
+      userId: req.user?.userId,
+      email: req.user?.email,
+      role: req.user?.role,
+      ipAddress: req.ip,
+    });
     sendCreated(res, 'Order berhasil dibuat', order);
   } catch (error) {
     next(error);
   }
 };
 
-// GET /api/orders — Admin only
+export const payOrder = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const order = await confirmOrderPaymentService(
+      req.params.id,
+      req.user!.userId,
+      req.body?.paymentMethod,
+      {
+        userId: req.user?.userId,
+        email: req.user?.email,
+        role: req.user?.role,
+        ipAddress: req.ip,
+      }
+    );
+    sendSuccess(res, 'Pembayaran berhasil dikonfirmasi dan e-ticket diterbitkan', order);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const cancelOrder = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const order = await cancelOrderService(req.params.id, req.user!.userId, {
+      userId: req.user?.userId,
+      email: req.user?.email,
+      role: req.user?.role,
+      ipAddress: req.ip,
+    });
+    sendSuccess(res, 'Order berhasil dibatalkan', order);
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const getAllOrders = async (
   _req: Request,
   res: Response,
@@ -43,7 +83,6 @@ export const getAllOrders = async (
   }
 };
 
-// GET /api/orders/my — Customer only
 export const getMyOrders = async (
   req: Request,
   res: Response,
@@ -57,68 +96,39 @@ export const getMyOrders = async (
   }
 };
 
-// GET /api/orders/:id — Admin (semua) atau Customer (milik sendiri)
 export const getOrderById = async (
   req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> => {
   try {
-    const id = parseId(req.params.id);
-    if (!id) { res.status(400).json({ success: false, message: 'ID order tidak valid' }); return; }
-    const order = await getOrderByIdService(id, req.user!.userId, req.user!.role);
+    const order = await getOrderByIdService(req.params.id, req.user!.userId, req.user!.role);
     sendSuccess(res, 'Detail order berhasil diambil', order);
   } catch (error) {
     next(error);
   }
 };
 
-// PATCH /api/orders/:id/payment — Customer (upload bukti)
 export const uploadPaymentProof = async (
   req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> => {
   try {
-    const id = parseId(req.params.id);
-    if (!id) { res.status(400).json({ success: false, message: 'ID order tidak valid' }); return; }
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) {
+      res.status(400).json({ success: false, message: 'ID order tidak valid' });
+      return;
+    }
 
-    // File dihandle oleh multer
     if (!req.file) {
-      throw new AppError('Bukti pembayaran (file gambar) wajib diupload', 400);
+      throw new AppError('Bukti pembayaran wajib diupload', 400);
     }
 
     const paymentMethod = req.body.paymentMethod || 'TRANSFER';
     const proofImageUrl = `/uploads/${req.file.filename}`;
     const payment = await uploadPaymentProofService(id, req.user!.userId, proofImageUrl, paymentMethod);
-    sendSuccess(res, 'Bukti pembayaran berhasil diupload, menunggu verifikasi admin', payment);
-  } catch (error) {
-    next(error);
-  }
-};
-
-// PATCH /api/orders/:id/verify — Admin (verifikasi atau tolak)
-export const verifyPayment = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const id = parseId(req.params.id);
-    if (!id) { res.status(400).json({ success: false, message: 'ID order tidak valid' }); return; }
-
-    const { action } = req.body as { action: string };
-
-    if (!action || !['VERIFY', 'REJECT'].includes(action)) {
-      throw new AppError('Action wajib diisi: "VERIFY" atau "REJECT"', 400);
-    }
-
-    const result = await verifyPaymentService(
-      id,
-      action as 'VERIFY' | 'REJECT'
-    );
-
-    sendSuccess(res, result.message, { orderStatus: result.orderStatus });
+    sendSuccess(res, 'Bukti pembayaran berhasil diupload', payment);
   } catch (error) {
     next(error);
   }

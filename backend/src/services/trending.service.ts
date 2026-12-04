@@ -16,44 +16,31 @@ export interface TrendingConcertItem {
   trending_score: number;
 }
 
-interface CacheEntry {
-  data: TrendingConcertItem[];
-  expiresAt: number;
-}
-
-const CACHE_TTL_MS = 3 * 60 * 1000; // 3 minutes cache
-let trendingCache: CacheEntry | null = null;
-
 export const getTrendingConcerts = async (limit = 6): Promise<{ items: TrendingConcertItem[]; cached: boolean }> => {
-  const now = Date.now();
-  if (trendingCache && trendingCache.expiresAt > now) {
-    return { items: trendingCache.data.slice(0, limit), cached: true };
-  }
-
   const [rows] = await pool.query<RowDataPacket[]>(
     `SELECT
        e.id,
        e.title,
        e.location,
        e.event_date,
-       e.banner_url,
+       e.image AS banner_url,
        COALESCE(MIN(tc.price), 0) AS min_price,
        COALESCE(SUM(tc.quota), 0) AS total_quota,
-       COALESCE(SUM(GREATEST(0, tc.quota - tc.sold - COALESCE(tc.held, 0))), 0) AS remaining_quota,
+       COALESCE(SUM(GREATEST(0, CAST(tc.quota AS SIGNED) - CAST(tc.sold AS SIGNED) - CAST(COALESCE(tc.held, 0) AS SIGNED))), 0) AS remaining_quota,
        COALESCE((
          SELECT SUM(oi.quantity)
          FROM order_items oi
          INNER JOIN orders o ON o.id = oi.order_id
          INNER JOIN ticket_categories tc2 ON tc2.id = oi.ticket_category_id
          WHERE tc2.event_id = e.id
-           AND o.status IN ('paid', 'VERIFIED', 'COMPLETED', 'pending', 'PENDING')
+           AND o.status IN ('PAID', 'COMPLETED', 'PENDING')
            AND o.created_at >= DATE_SUB(NOW(), INTERVAL 72 HOUR)
        ), 0) AS sold_recent
      FROM events e
      LEFT JOIN ticket_categories tc ON tc.event_id = e.id
-     WHERE (e.lifecycle_status = 'published' OR (e.lifecycle_status IS NULL AND e.status = 'PUBLISHED'))
-       AND COALESCE(e.lifecycle_status, '') NOT IN ('sold_out', 'cancelled', 'finished')
-     GROUP BY e.id, e.title, e.location, e.event_date, e.banner_url
+     WHERE e.sale_status = 'OPEN'
+       AND e.lifecycle_status = 'published'
+     GROUP BY e.id, e.title, e.location, e.event_date, e.image
      HAVING remaining_quota > 0`
   );
 
@@ -84,11 +71,6 @@ export const getTrendingConcerts = async (limit = 6): Promise<{ items: TrendingC
     })
     .sort((a: TrendingConcertItem, b: TrendingConcertItem) => b.trending_score - a.trending_score || b.sold_recent - a.sold_recent)
     .map((item: TrendingConcertItem, idx: number) => ({ ...item, rank: idx + 1 }));
-
-  trendingCache = {
-    data: scored,
-    expiresAt: now + CACHE_TTL_MS,
-  };
 
   return { items: scored.slice(0, limit), cached: false };
 };

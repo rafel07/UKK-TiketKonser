@@ -28,10 +28,12 @@ export const getAllEvents = async (
       city: typeof req.query.city === 'string' ? req.query.city : undefined,
       category: typeof req.query.category === 'string' ? req.query.category : undefined,
       genre: typeof req.query.genre === 'string' ? req.query.genre : undefined,
+      artistId: req.query.artistId ? parseInt(String(req.query.artistId), 10) : undefined,
+      saleStatus: typeof req.query.saleStatus === 'string' ? req.query.saleStatus : undefined,
       date: typeof req.query.date === 'string' ? req.query.date : undefined,
       sort: typeof req.query.sort === 'string' ? req.query.sort : undefined,
       page: Number(req.query.page) || 1,
-      size: Number(req.query.size) || 20,
+      size: Number(req.query.size) || 50,
     });
     sendSuccess(res, 'Daftar event berhasil diambil', events);
   } catch (error) {
@@ -72,7 +74,10 @@ export const getEventById = async (
 ): Promise<void> => {
   try {
     const id = parseId(req.params.id);
-    if (!id) { res.status(400).json({ success: false, message: 'ID event tidak valid' }); return; }
+    if (!id) {
+      res.status(400).json({ success: false, message: 'ID event tidak valid' });
+      return;
+    }
     const event = await getEventByIdService(id);
     sendSuccess(res, 'Detail event berhasil diambil', event);
   } catch (error) {
@@ -86,7 +91,12 @@ export const createEvent = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const event = await createEventService(req.body, req.user?.userId, req.user?.role);
+    const event = await createEventService(req.body, {
+      userId: req.user?.userId,
+      email: req.user?.email,
+      role: req.user?.role,
+      ipAddress: req.ip,
+    });
     sendCreated(res, 'Event berhasil dibuat', event);
   } catch (error) {
     next(error);
@@ -100,8 +110,16 @@ export const updateEvent = async (
 ): Promise<void> => {
   try {
     const id = parseId(req.params.id);
-    if (!id) { res.status(400).json({ success: false, message: 'ID event tidak valid' }); return; }
-    const event = await updateEventService(id, req.body, req.user?.userId, req.user?.role);
+    if (!id) {
+      res.status(400).json({ success: false, message: 'ID event tidak valid' });
+      return;
+    }
+    const event = await updateEventService(id, req.body, {
+      userId: req.user?.userId,
+      email: req.user?.email,
+      role: req.user?.role,
+      ipAddress: req.ip,
+    });
     sendSuccess(res, 'Event berhasil diperbarui', event);
   } catch (error) {
     next(error);
@@ -115,8 +133,16 @@ export const deleteEvent = async (
 ): Promise<void> => {
   try {
     const id = parseId(req.params.id);
-    if (!id) { res.status(400).json({ success: false, message: 'ID event tidak valid' }); return; }
-    await deleteEventService(id, req.user?.userId, req.user?.role);
+    if (!id) {
+      res.status(400).json({ success: false, message: 'ID event tidak valid' });
+      return;
+    }
+    await deleteEventService(id, {
+      userId: req.user?.userId,
+      email: req.user?.email,
+      role: req.user?.role,
+      ipAddress: req.ip,
+    });
     sendSuccess(res, 'Event berhasil dihapus');
   } catch (error) {
     next(error);
@@ -130,9 +156,17 @@ export const closeSale = async (
 ): Promise<void> => {
   try {
     const id = parseId(req.params.id);
-    if (!id) { res.status(400).json({ success: false, message: 'ID event tidak valid' }); return; }
-    const event = await closeSaleService(id);
-    sendSuccess(res, 'Penjualan tiket berhasil ditutup', event);
+    if (!id) {
+      res.status(400).json({ success: false, message: 'ID event tidak valid' });
+      return;
+    }
+    const event = await closeSaleService(id, {
+      userId: req.user?.userId,
+      email: req.user?.email,
+      role: req.user?.role,
+      ipAddress: req.ip,
+    });
+    sendSuccess(res, 'Status penjualan tiket berhasil diperbarui', event);
   } catch (error) {
     next(error);
   }

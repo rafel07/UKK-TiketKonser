@@ -1,29 +1,24 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { 
-  LayoutDashboard, 
-  Calendar, 
-  Ticket, 
-  ShoppingBag,
-  Users, 
-  UserCheck,
-  QrCode,
+import {
+  LayoutDashboard,
+  Calendar,
+  Ticket,
+  Mic2,
+  Tags,
+  Users,
+  ScrollText,
   LogOut,
-  ChevronDown,
-  PlusCircle,
-  CheckCircle,
-  ExternalLink
+  ExternalLink,
+  ShieldCheck,
 } from 'lucide-react';
-import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import './Sidebar.css';
 
 export function Sidebar() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { logout } = useAuth();
-  const [eventsOpen, setEventsOpen] = useState(
-    location.pathname.startsWith('/admin/events')
-  );
+  const { user, logout } = useAuth();
+  const isSuperadmin = user?.role === 'SUPERADMIN';
 
   const handleLogout = async () => {
     await logout();
@@ -33,7 +28,11 @@ export function Sidebar() {
   return (
     <aside className="sidebar concertix-admin-sidebar">
       <div className="sidebar-header">
-        <Link to="/admin" className="logo-container" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none' }}>
+        <Link
+          to="/admin"
+          className="logo-container"
+          style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none' }}
+        >
           <img
             src="/concertix-icon.png"
             alt="CONCERTIX"
@@ -41,102 +40,118 @@ export function Sidebar() {
           />
           <div>
             <h2 className="admin-logo-title">CONCERTIX</h2>
-            <span className="admin-control-tag">Admin Console</span>
+            <span className="admin-control-tag">
+              {isSuperadmin ? 'Superadmin Console' : 'Admin Console'}
+            </span>
           </div>
         </Link>
       </div>
-      
+
       <nav className="sidebar-nav">
         <ul>
-          {/* Dashboard */}
           <li>
             <Link to="/admin" className={`nav-link ${location.pathname === '/admin' ? 'active' : ''}`}>
               <LayoutDashboard size={18} />
-              <span>Dashboard Analytics</span>
+              <span>Dashboard</span>
             </Link>
           </li>
 
-          {/* Events Dropdown */}
           <li>
-            <button
-              onClick={() => setEventsOpen(!eventsOpen)}
-              className={`nav-link w-100 ${location.pathname.startsWith('/admin/events') ? 'active' : ''}`}
-              style={{ justifyContent: 'space-between', background: 'none', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left' }}
+            <Link
+              to="/admin/artists"
+              className={`nav-link ${location.pathname.startsWith('/admin/artists') ? 'active' : ''}`}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <Calendar size={18} />
-                <span>Event Management</span>
-              </div>
-              <ChevronDown size={14} style={{ transform: eventsOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
-            </button>
-            
-            {eventsOpen && (
-              <ul className="subnav-list">
-                <li>
-                  <Link to="/admin/events" className={`nav-link ${location.pathname === '/admin/events' ? 'active' : ''}`}>
-                    <span>All Events</span>
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/admin/events/create" className={`nav-link ${location.pathname === '/admin/events/create' ? 'active' : ''}`}>
-                    <PlusCircle size={14} />
-                    <span>Create Event</span>
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/admin/events/approval" className={`nav-link ${location.pathname === '/admin/events/approval' ? 'active' : ''}`}>
-                    <CheckCircle size={14} />
-                    <span>Event Approval</span>
-                  </Link>
-                </li>
-              </ul>
-            )}
+              <Mic2 size={18} />
+              <span>Artist Management</span>
+            </Link>
           </li>
 
-          {/* Ticket Inventory */}
           <li>
-            <Link to="/admin/tickets" className={`nav-link ${location.pathname === '/admin/tickets' ? 'active' : ''}`}>
+            <Link
+              to="/admin/events"
+              className={`nav-link ${location.pathname.startsWith('/admin/events') ? 'active' : ''}`}
+            >
+              <Calendar size={18} />
+              <span>Event Management</span>
+            </Link>
+          </li>
+
+          <li>
+            <Link
+              to="/admin/categories"
+              className={`nav-link ${location.pathname.startsWith('/admin/categories') ? 'active' : ''}`}
+            >
+              <Tags size={18} />
+              <span>Kategori Tiket</span>
+            </Link>
+          </li>
+
+          <li>
+            <Link
+              to="/admin/tickets"
+              className={`nav-link ${location.pathname.startsWith('/admin/tickets') ? 'active' : ''}`}
+            >
               <Ticket size={18} />
-              <span>Ticket Categories</span>
+              <span>Tiket & Pesanan</span>
             </Link>
           </li>
 
-          {/* Orders / Transactions */}
-          <li>
-            <Link to="/admin/orders" className={`nav-link ${location.pathname === '/admin/orders' ? 'active' : ''}`}>
-              <ShoppingBag size={18} />
-              <span>Transactions & Orders</span>
-            </Link>
-          </li>
+          {isSuperadmin && (
+            <>
+              <li
+                style={{
+                  marginTop: '0.75rem',
+                  paddingTop: '0.75rem',
+                  borderTop: '1px solid var(--border-light)',
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: '0.7rem',
+                    fontWeight: 800,
+                    color: 'var(--text-muted)',
+                    padding: '0 1rem 0.35rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.06em',
+                  }}
+                >
+                  <ShieldCheck size={13} color="#7c3aed" /> Khusus Superadmin
+                </div>
+              </li>
+              <li>
+                <Link
+                  to="/admin/users"
+                  className={`nav-link ${location.pathname.startsWith('/admin/users') ? 'active' : ''}`}
+                >
+                  <Users size={18} />
+                  <span>User Management</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/admin/logs"
+                  className={`nav-link ${location.pathname.startsWith('/admin/logs') ? 'active' : ''}`}
+                >
+                  <ScrollText size={18} />
+                  <span>System Logs</span>
+                </Link>
+              </li>
+            </>
+          )}
 
-          {/* User Management */}
-          <li>
-            <Link to="/admin/users" className={`nav-link ${location.pathname === '/admin/users' ? 'active' : ''}`}>
-              <Users size={18} />
-              <span>Buyer Management</span>
-            </Link>
-          </li>
-
-          {/* Staff & Gate Access */}
-          <li>
-            <Link to="/admin/staff" className={`nav-link ${location.pathname === '/admin/staff' ? 'active' : ''}`}>
-              <UserCheck size={18} />
-              <span>Staff & Petugas</span>
-            </Link>
-          </li>
-
-          <li>
-            <Link to="/admin/checkins" className={`nav-link ${location.pathname === '/admin/checkins' ? 'active' : ''}`}>
-              <QrCode size={18} />
-              <span>Check-in Logs</span>
-            </Link>
-          </li>
-
-          {/* Direct link to public site */}
-          <li style={{ marginTop: '1rem', borderTop: '1px solid var(--border-light)', paddingTop: '0.75rem' }}>
-            <Link to="/" className="nav-link public-site-link">
+          <li
+            style={{
+              marginTop: '1rem',
+              borderTop: '1px solid var(--border-light)',
+              paddingTop: '0.75rem',
+            }}
+          >
+            <Link to="/home" className="nav-link public-site-link">
               <ExternalLink size={16} />
-              <span>Lihat Website Public</span>
+              <span>Lihat Halaman Home</span>
             </Link>
           </li>
         </ul>
@@ -145,10 +160,11 @@ export function Sidebar() {
       <div className="sidebar-footer">
         <button onClick={handleLogout} className="logout-btn">
           <LogOut size={16} />
-          <span>Keluar Admin</span>
+          <span>Keluar</span>
         </button>
       </div>
     </aside>
   );
 }
+
 export default Sidebar;

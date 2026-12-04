@@ -1,37 +1,32 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  Ticket,
-  Calendar,
-  MapPin,
-  QrCode,
-  Search,
-  X,
-  ChevronRight
-} from 'lucide-react';
+import { Ticket, Calendar, MapPin, QrCode, Search, ChevronRight } from 'lucide-react';
 import './Tickets.css';
-import { TicketStore } from '../../services/ticketStore';
-import type { ETicket } from '../../services/ticketStore';
+import { concertApi, formatDateTimeID, formatIDR, type TicketRecord } from '../../services/concertApi';
 
 export function TicketsPage() {
-  const [tickets, setTickets] = useState<ETicket[]>([]);
+  const [tickets, setTickets] = useState<TicketRecord[]>([]);
+  const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'all' | 'valid' | 'used'>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedTicketForQR, setSelectedTicketForQR] = useState<ETicket | null>(null);
 
   useEffect(() => {
-    const list = TicketStore.getETickets();
-    setTickets(list);
+    concertApi
+      .getMyTickets()
+      .then((list) => setTickets(list))
+      .catch((err) => console.error('Failed loading tickets:', err))
+      .finally(() => setLoading(false));
   }, []);
 
   const filteredTickets = tickets.filter((t) => {
     const matchesTab =
       activeTab === 'all' ? true : activeTab === 'valid' ? t.status === 'VALID' : t.status === 'USED';
+    const q = searchQuery.trim().toLowerCase();
     const matchesSearch =
-      !searchQuery ||
-      t.eventTitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.ticketCode.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.holderName.toLowerCase().includes(searchQuery.toLowerCase());
+      !q ||
+      (t.event_title || '').toLowerCase().includes(q) ||
+      t.ticket_code.toLowerCase().includes(q) ||
+      (t.holder_name || '').toLowerCase().includes(q);
     return matchesTab && matchesSearch;
   });
 
@@ -41,15 +36,14 @@ export function TicketsPage() {
   return (
     <div className="concertix-tickets-page">
       <div className="tickets-container">
-        {/* Header Banner */}
         <div className="tickets-header-card concertix-card">
           <div>
             <span className="badge badge-yellow" style={{ marginBottom: 6 }}>
               PORTAL TIKET DIGITAL
             </span>
-            <h1 className="header-title">My Tickets (Tiket Saya)</h1>
+            <h1 className="header-title">Tiket Saya</h1>
             <p className="header-subtitle">
-              Kelola tiket konser resmi Anda. Tunjukkan QR Code pada gate masuk saat konser dimulai.
+              Kelola e-ticket konser resmi milik Anda langsung dari database.
             </p>
           </div>
 
@@ -58,34 +52,24 @@ export function TicketsPage() {
               <span className="val">{validCount}</span>
               <span className="lbl">Tiket Aktif</span>
             </div>
-            <div className="stat-sep"></div>
+            <div className="stat-sep" />
             <div className="stat-unit">
               <span className="val">{usedCount}</span>
-              <span className="lbl">Sudah Digunakan</span>
+              <span className="lbl">Terpakai</span>
             </div>
           </div>
         </div>
 
-        {/* Filters & Tabs Bar */}
         <div className="tickets-controls-bar">
           <div className="tabs-cluster">
-            <button
-              className={`tab-btn ${activeTab === 'all' ? 'active' : ''}`}
-              onClick={() => setActiveTab('all')}
-            >
+            <button className={`tab-btn ${activeTab === 'all' ? 'active' : ''}`} onClick={() => setActiveTab('all')}>
               Semua Tiket ({tickets.length})
             </button>
-            <button
-              className={`tab-btn ${activeTab === 'valid' ? 'active' : ''}`}
-              onClick={() => setActiveTab('valid')}
-            >
-              Tiket Aktif ({validCount})
+            <button className={`tab-btn ${activeTab === 'valid' ? 'active' : ''}`} onClick={() => setActiveTab('valid')}>
+              Aktif ({validCount})
             </button>
-            <button
-              className={`tab-btn ${activeTab === 'used' ? 'active' : ''}`}
-              onClick={() => setActiveTab('used')}
-            >
-              Riwayat Terpakai ({usedCount})
+            <button className={`tab-btn ${activeTab === 'used' ? 'active' : ''}`} onClick={() => setActiveTab('used')}>
+              Terpakai ({usedCount})
             </button>
           </div>
 
@@ -100,117 +84,73 @@ export function TicketsPage() {
           </div>
         </div>
 
-        {/* Tickets List */}
-        {filteredTickets.length === 0 ? (
+        {loading ? (
+          <div className="concertix-card empty-tickets-box">
+            <p style={{ color: 'var(--text-muted)' }}>Memuat e-ticket Anda...</p>
+          </div>
+        ) : filteredTickets.length === 0 ? (
           <div className="concertix-card empty-tickets-box">
             <Ticket size={48} color="var(--blue-300)" style={{ margin: '0 auto 1rem' }} />
-            <h3>Tidak Ada Tiket Ditemukan</h3>
+            <h3>Belum Ada Tiket</h3>
             <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>
-              Anda belum memiliki tiket untuk kategori ini. Jelajahi konser seru lainnya!
+              Pilih konser di halaman Home dan selesaikan pemesanan untuk mendapatkan E-Ticket.
             </p>
-            <Link to="/events" className="btn btn-primary">
-              Jelajahi Konser & Festival &rarr;
+            <Link to="/home" className="btn btn-primary">
+              Ke Halaman Home &rarr;
             </Link>
           </div>
         ) : (
           <div className="tickets-cards-grid">
             {filteredTickets.map((ticket) => (
               <div key={ticket.id} className="concertix-ticket-card">
-                <div className="ticket-poster-side" style={{ backgroundImage: `url(${ticket.posterImage})` }}>
-                  <div className="poster-shade"></div>
+                <div
+                  className="ticket-poster-side"
+                  style={{
+                    backgroundImage: `url(${ticket.poster_image || 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?q=80&w=600&auto=format&fit=crop'})`,
+                  }}
+                >
+                  <div className="poster-shade" />
                   <span className={`status-pill ${ticket.status === 'VALID' ? 'valid' : 'used'}`}>
-                    {ticket.status === 'VALID' ? 'TIKET AKTIF' : 'SUDAH DIGUNAKAN'}
+                    {ticket.status === 'VALID' ? 'TIKET AKTIF' : ticket.status}
                   </span>
                 </div>
 
                 <div className="ticket-body-side">
                   <div className="ticket-top-meta">
-                    <span className="ticket-code-badge">{ticket.ticketCode}</span>
-                    <span className="ticket-category-tag">{ticket.categoryName}</span>
+                    <span className="ticket-code-badge">{ticket.ticket_code}</span>
+                    <span className="ticket-category-tag">{ticket.category_name}</span>
                   </div>
 
-                  <h3 className="ticket-event-name">{ticket.eventTitle}</h3>
+                  <h3 className="ticket-event-name">{ticket.event_title}</h3>
 
                   <div className="ticket-info-lines">
                     <div className="info-line">
                       <Calendar size={14} className="text-blue" />
-                      <span>{ticket.eventDate} &bull; {ticket.eventTime}</span>
+                      <span>{formatDateTimeID(ticket.event_date)}</span>
                     </div>
                     <div className="info-line">
                       <MapPin size={14} className="text-muted" />
-                      <span>{ticket.venueName}</span>
+                      <span>{ticket.venue_name}</span>
                     </div>
                     <div className="info-line">
                       <Ticket size={14} className="text-yellow" />
-                      <strong>{ticket.seatOrZone} &bull; {ticket.gateEntrance}</strong>
+                      <strong>{formatIDR(ticket.price)} &bull; {ticket.artist_name}</strong>
                     </div>
                   </div>
 
                   <div className="ticket-holder-strip">
                     <span className="lbl">Pemegang Tiket:</span>
-                    <strong>{ticket.holderName}</strong>
+                    <strong>{ticket.holder_name || '-'}</strong>
                   </div>
 
                   <div className="ticket-actions-bar">
-                    <button
-                      className="btn btn-secondary btn-sm quick-qr-btn"
-                      onClick={() => setSelectedTicketForQR(ticket)}
-                    >
-                      <QrCode size={16} /> QR Masuk
-                    </button>
-                    <Link to={`/tickets/${ticket.id}`} className="btn btn-primary btn-sm view-ticket-btn">
-                      E-Ticket Lengkap <ChevronRight size={14} />
+                    <Link to={`/tickets/${ticket.id}`} className="btn btn-primary btn-sm" style={{ width: '100%', justifyContent: 'center', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      <QrCode size={16} /> Buka E-Ticket & QR <ChevronRight size={15} />
                     </Link>
                   </div>
                 </div>
               </div>
             ))}
-          </div>
-        )}
-
-        {/* Quick QR Code Modal */}
-        {selectedTicketForQR && (
-          <div className="modal-backdrop-qr" onClick={() => setSelectedTicketForQR(null)}>
-            <div className="modal-dialog-qr" onClick={(e) => e.stopPropagation()}>
-              <button className="modal-close-btn" onClick={() => setSelectedTicketForQR(null)}>
-                <X size={20} />
-              </button>
-
-              <div className="modal-qr-header">
-                <span className="badge badge-yellow">VALIDASI GERBANG KONSER</span>
-                <h3>{selectedTicketForQR.eventTitle}</h3>
-                <p>{selectedTicketForQR.categoryName} &bull; {selectedTicketForQR.seatOrZone}</p>
-              </div>
-
-              <div className="modal-qr-body">
-                <div className="qr-container-white">
-                  <img
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(
-                      selectedTicketForQR.qrToken
-                    )}`}
-                    alt="Ticket QR Code"
-                    className="modal-qr-image"
-                  />
-                </div>
-                <div className="modal-token-text">
-                  <span>KODE TIKET:</span>
-                  <strong>{selectedTicketForQR.ticketCode}</strong>
-                </div>
-                <p className="modal-scan-notice">
-                  Tunjukkan QR Code ini pada petugas gerbang ({selectedTicketForQR.gateEntrance}). Layar HP disarankan pada tingkat kecerahan maksimal.
-                </p>
-              </div>
-
-              <div className="modal-qr-footer">
-                <Link
-                  to={`/tickets/${selectedTicketForQR.id}`}
-                  className="btn btn-primary btn-sm"
-                  style={{ width: '100%' }}
-                >
-                  Download Pass PDF / Cetak Tiket
-                </Link>
-              </div>
-            </div>
           </div>
         )}
       </div>

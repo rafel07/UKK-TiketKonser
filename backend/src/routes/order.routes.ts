@@ -4,22 +4,22 @@ import path from 'path';
 import fs from 'fs';
 import {
   createOrder,
+  payOrder,
+  cancelOrder,
   getAllOrders,
   getMyOrders,
   getOrderById,
   uploadPaymentProof,
-  verifyPayment,
 } from '../controllers/order.controller';
 import { authenticate } from '../middlewares/auth.middleware';
 import { authorize } from '../middlewares/role.middleware';
 import { checkoutRateLimiter } from '../middlewares/rate-limit.middleware';
 import { validate } from '../middlewares/validation.middleware';
-import { createOrderSchema } from '../schemas/order.schema';
+import { createOrderSchema, payOrderSchema } from '../schemas/order.schema';
 import { env } from '../config/env';
 
 const router = Router();
 
-// ─── Multer config untuk upload bukti pembayaran ─────────────────────────────
 const uploadDir = path.join(process.cwd(), env.UPLOAD_DIR);
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
@@ -52,45 +52,15 @@ const fileFilter = (
 const upload = multer({
   storage,
   fileFilter,
-  limits: { fileSize: 5 * 1024 * 1024 }, // Max 5MB
+  limits: { fileSize: 5 * 1024 * 1024 },
 });
 
-// ─── Routes ──────────────────────────────────────────────────────────────────
-
-// POST /api/orders — Customer / User only (rate limited)
-router.post(
-  '/',
-  authenticate,
-  authorize('USER', 'CUSTOMER'),
-  checkoutRateLimiter,
-  validate(createOrderSchema),
-  createOrder
-);
-
-// GET /api/orders/my — Customer / User only (HARUS di atas /:id agar tidak konflik)
-router.get('/my', authenticate, authorize('USER', 'CUSTOMER'), getMyOrders);
-
-// GET /api/orders — Admin only
-router.get('/', authenticate, authorize('ADMIN'), getAllOrders);
-
-// GET /api/orders/:id — Admin (semua) dan Customer (milik sendiri)
+router.post('/', authenticate, authorize('USER'), checkoutRateLimiter, validate(createOrderSchema), createOrder);
+router.get('/my', authenticate, authorize('USER'), getMyOrders);
+router.get('/', authenticate, authorize('ADMIN', 'SUPERADMIN'), getAllOrders);
 router.get('/:id', authenticate, getOrderById);
-
-// PATCH /api/orders/:id/payment — Customer (upload bukti bayar)
-router.patch(
-  '/:id/payment',
-  authenticate,
-  authorize('CUSTOMER'),
-  upload.single('proofImage'),
-  uploadPaymentProof
-);
-
-// PATCH /api/orders/:id/verify — Admin (verifikasi/tolak payment)
-router.patch(
-  '/:id/verify',
-  authenticate,
-  authorize('ADMIN'),
-  verifyPayment
-);
+router.post('/:id/pay', authenticate, authorize('USER'), validate(payOrderSchema), payOrder);
+router.post('/:id/cancel', authenticate, authorize('USER'), cancelOrder);
+router.patch('/:id/payment', authenticate, authorize('USER'), upload.single('proofImage'), uploadPaymentProof);
 
 export default router;

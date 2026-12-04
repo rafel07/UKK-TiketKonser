@@ -3,7 +3,6 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { AlertCircle, Sparkles } from 'lucide-react';
 import { animate, stagger } from 'animejs';
-import { LiveTimerWidget } from '../../components/Animated/LiveTimerWidget';
 import { FloatingOrbs } from '../../components/Animated/FloatingOrbs';
 import { validateRegisterForm, getPasswordStrength, type FieldErrors } from '../../utils/validators';
 import './Auth.css';
@@ -15,12 +14,10 @@ export function Register() {
 
   const queryParams = new URLSearchParams(location.search);
   const redirectParam = queryParams.get('redirect');
-  const safeRedirect = redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')
-    ? redirectParam
-    : '/dashboard';
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -29,20 +26,19 @@ export function Register() {
   const passwordStrength = getPasswordStrength(password);
 
   useEffect(() => {
-    // Anime.js Staggered Entrance
     animate('.auth-card', {
       opacity: [0, 1],
       translateY: [24, 0],
       scale: [0.97, 1],
-      duration: 750,
+      duration: 650,
       ease: 'outBack(1.3)',
     });
 
-    animate('.auth-header, .auth-form .form-group, .auth-form button, .auth-card p', {
+    animate('.auth-header, .auth-form .form-group, .auth-form button', {
       opacity: [0, 1],
       translateY: [14, 0],
-      delay: stagger(80, { start: 150 }),
-      duration: 600,
+      delay: stagger(70, { start: 120 }),
+      duration: 500,
       ease: 'outQuad',
     });
   }, []);
@@ -65,8 +61,11 @@ export function Register() {
     setIsSubmitting(true);
 
     try {
-      await register(name.trim(), email.trim(), password);
-      navigate(safeRedirect, { replace: true });
+      await register(name.trim(), email.trim(), password, phone.trim() || undefined);
+      const loginUrl = redirectParam
+        ? `/login?registered=1&redirect=${encodeURIComponent(redirectParam)}`
+        : '/login?registered=1';
+      navigate(loginUrl, { replace: true });
     } catch (err: any) {
       setErrorMsg(err.message || 'Registrasi gagal. Silakan coba kembali.');
     } finally {
@@ -76,9 +75,23 @@ export function Register() {
 
   return (
     <div className="auth-container">
-      <div className="auth-split-image" style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(135deg, rgba(10, 25, 47, 0.94) 0%, rgba(30, 58, 138, 0.88) 100%), url("https://images.unsplash.com/photo-1470229722913-7c092db62220?q=80&w=1600&auto=format&fit=crop")', backgroundSize: 'cover', backgroundPosition: 'center' }}>
+      <div
+        className="auth-split-image"
+        style={{
+          position: 'relative',
+          overflow: 'hidden',
+          background:
+            'linear-gradient(135deg, rgba(10, 25, 47, 0.94) 0%, rgba(30, 58, 138, 0.88) 100%), url("https://images.unsplash.com/photo-1470229722913-7c092db62220?q=80&w=1600&auto=format&fit=crop")',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+        }}
+      >
         <FloatingOrbs />
-        <Link to="/" className="concertix-brand" style={{ position: 'relative', zIndex: 2, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 12 }}>
+        <Link
+          to="/"
+          className="concertix-brand"
+          style={{ position: 'relative', zIndex: 2, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 12 }}
+        >
           <img src="/concertix-icon.png" alt="CONCERTIX" style={{ height: 42, width: 'auto', objectFit: 'contain', display: 'block' }} />
           <span style={{ fontSize: '1.75rem', fontWeight: 900, letterSpacing: '-0.02em', color: '#ffffff' }}>
             CONCERT<span style={{ color: '#38bdf8' }}>IX</span>
@@ -86,23 +99,17 @@ export function Register() {
         </Link>
         <div className="auth-quote" style={{ position: 'relative', zIndex: 2 }}>
           <span className="badge badge-yellow" style={{ marginBottom: 12, display: 'inline-flex' }}>
-            <Sparkles size={12} /> PROMO MEMBER BARU
+            <Sparkles size={12} /> REGISTRASI PEMBELI
           </span>
-          <h1 style={{ fontSize: '2.75rem', fontWeight: 900, lineHeight: 1.15, marginBottom: 16 }}>
-            Dapatkan Voucher Diskon Rp 100.000.
+          <h1 style={{ fontSize: '2.6rem', fontWeight: 900, lineHeight: 1.15, marginBottom: 16 }}>
+            Buat Akun untuk Mulai Memesan Tiket Konser.
           </h1>
-          <p style={{ fontSize: '1.05rem', color: '#cbd5e1', lineHeight: 1.6, maxWidth: 480 }}>
-            Bergabunglah dengan ratusan ribu penonton konser di Concertix. Nikmati kemudahan pembelian tiket, verifikasi instan, dan tiket bergaransi 100% resmi.
+          <p style={{ fontSize: '1.02rem', color: '#cbd5e1', lineHeight: 1.6, maxWidth: 480 }}>
+            Setelah mendaftar, silakan masuk menggunakan akun Anda untuk melihat daftar artist, jadwal event, dan memesan tiket kategori pilihan Anda.
           </p>
-
-          <LiveTimerWidget
-            title="BONUS VOUCHER REGISTRASI"
-            subtitle="Klaim voucher member baru berakhir dalam:"
-            initialSeconds={10800}
-          />
         </div>
       </div>
-      
+
       <div className="auth-form-wrapper">
         <div className="auth-card" style={{ background: '#ffffff', borderRadius: 24, boxShadow: 'var(--shadow-xl)', border: '1px solid var(--border-light)' }}>
           <Link to="/" className="concertix-brand mobile-brand" style={{ marginBottom: '1.5rem', alignItems: 'center' }}>
@@ -110,33 +117,35 @@ export function Register() {
           </Link>
 
           <div className="auth-header">
-            <h2 style={{ fontSize: '1.85rem', fontWeight: 900, color: 'var(--text-main)' }}>Buat Akun Concertix</h2>
+            <h2 style={{ fontSize: '1.85rem', fontWeight: 900, color: 'var(--text-main)' }}>Daftar Akun Concertix</h2>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: 4 }}>
-              Daftar gratis untuk mulai membeli tiket konser dan festival favorit
+              Lengkapi data diri Anda untuk membuat akun pembeli
             </p>
           </div>
 
           {errorMsg && (
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '10px 14px',
-              borderRadius: 10,
-              background: 'var(--danger-bg)',
-              border: '1px solid rgba(239, 68, 68, 0.25)',
-              color: 'var(--danger)',
-              fontSize: '0.88rem',
-              marginBottom: 16,
-            }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '10px 14px',
+                borderRadius: 10,
+                background: 'var(--danger-bg)',
+                border: '1px solid rgba(239, 68, 68, 0.25)',
+                color: 'var(--danger)',
+                fontSize: '0.88rem',
+                marginBottom: 16,
+              }}
+            >
               <AlertCircle size={18} />
               <span>{errorMsg}</span>
             </div>
           )}
 
           <form className="auth-form" onSubmit={handleRegister} noValidate>
-            <div className="form-group" style={{ marginBottom: 16 }}>
-              <label className="form-label">Nama Lengkap (Sesuai KTP)</label>
+            <div className="form-group" style={{ marginBottom: 14 }}>
+              <label className="form-label">Nama Lengkap</label>
               <input
                 type="text"
                 className="form-control"
@@ -155,7 +164,7 @@ export function Register() {
               )}
             </div>
 
-            <div className="form-group" style={{ marginBottom: 16 }}>
+            <div className="form-group" style={{ marginBottom: 14 }}>
               <label className="form-label">Alamat Email</label>
               <input
                 type="email"
@@ -173,6 +182,17 @@ export function Register() {
                   {fieldErrors.email}
                 </span>
               )}
+            </div>
+
+            <div className="form-group" style={{ marginBottom: 14 }}>
+              <label className="form-label">Nomor Telepon / WhatsApp</label>
+              <input
+                type="tel"
+                className="form-control"
+                placeholder="08xxxxxxxxxx"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
             </div>
 
             <div className="form-group" style={{ marginBottom: 20 }}>
@@ -214,7 +234,7 @@ export function Register() {
                 </span>
               )}
             </div>
-            
+
             <button
               type="submit"
               disabled={isSubmitting}
@@ -226,7 +246,10 @@ export function Register() {
           </form>
 
           <p style={{ textAlign: 'center', marginTop: 14, fontSize: '0.9rem', color: 'var(--text-body)' }}>
-            Sudah memiliki akun? <Link to={redirectParam ? `/login?redirect=${encodeURIComponent(redirectParam)}` : '/login'} style={{ color: 'var(--blue-700)', fontWeight: 800 }}>Masuk di sini</Link>
+            Sudah memiliki akun?{' '}
+            <Link to={redirectParam ? `/login?redirect=${encodeURIComponent(redirectParam)}` : '/login'} style={{ color: 'var(--blue-700)', fontWeight: 800 }}>
+              Masuk di sini
+            </Link>
           </p>
         </div>
       </div>

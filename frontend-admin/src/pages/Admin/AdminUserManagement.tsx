@@ -1,209 +1,358 @@
-import { Trash2, Shield, Ban } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { api } from '../../services/api';
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: 'customer' | 'organizer' | 'admin' | 'staff';
-  status: 'active' | 'suspended' | 'banned';
-  registeredAt: string;
-  totalOrders?: number;
-}
+import { createPortal } from 'react-dom';
+import { Users, Plus, Pencil, Trash2, Ban, CheckCircle2, X, ShieldCheck } from 'lucide-react';
+import { concertApi, extractErrorMessage, formatDateID, type UserRecord } from '../../services/concertApi';
 
 export function AdminUserManagement() {
-  const [users, setUsers] = useState<User[]>([]);
+  const [users, setUsers] = useState<UserRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [selectedRole, setSelectedRole] = useState<'all' | 'customer' | 'organizer' | 'admin'>('all');
-  const [selectedStatus, setSelectedStatus] = useState<'all' | 'active' | 'suspended' | 'banned'>('all');
+  const [selectedRole, setSelectedRole] = useState<'ALL' | 'SUPERADMIN' | 'ADMIN' | 'USER'>('ALL');
+  const [selectedStatus, setSelectedStatus] = useState<'ALL' | 'active' | 'suspended'>('ALL');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<UserRecord | null>(null);
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [role, setRole] = useState<'SUPERADMIN' | 'ADMIN' | 'USER'>('ADMIN');
+  const [password, setPassword] = useState('');
+  const [isActive, setIsActive] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+
+  const fetchUsers = async () => {
+    setIsLoading(true);
+    try {
+      const res = await concertApi.getUsers({ limit: 100 });
+      setUsers(res.data || []);
+    } catch (err) {
+      setErrorMsg(extractErrorMessage(err, 'Gagal memuat daftar user'));
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchUsers = async () => {
-      setIsLoading(true);
-      try {
-        const res = await api.get('/api/admin/users');
-        if (res.data?.success && res.data?.data?.users) {
-          const apiUsers: User[] = res.data.data.users.map((u: any) => ({
-            id: String(u.id),
-            name: u.name,
-            email: u.email,
-            role: (u.role ? u.role.toLowerCase() : 'customer') as any,
-            status: u.is_active ? 'active' : 'suspended',
-            registeredAt: u.created_at ? new Date(u.created_at).toISOString().split('T')[0] : '-',
-          }));
-          setUsers(apiUsers);
-        }
-      } catch (err) {
-        console.error('Failed to load users from database:', err);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchUsers();
+    void fetchUsers();
   }, []);
 
-  const filteredUsers = users.filter(
-    (u) => (selectedRole === 'all' || u.role === selectedRole) && (selectedStatus === 'all' || u.status === selectedStatus)
-  );
+  const openCreateModal = () => {
+    setEditingUser(null);
+    setName('');
+    setEmail('');
+    setPhone('');
+    setRole('ADMIN');
+    setPassword('');
+    setIsActive(true);
+    setErrorMsg(null);
+    setModalOpen(true);
+  };
 
-  const handleSuspend = async (id: string) => {
+  const openEditModal = (u: UserRecord) => {
+    setEditingUser(u);
+    setName(u.name);
+    setEmail(u.email);
+    setPhone(u.phone || '');
+    setRole(u.role);
+    setPassword('');
+    setIsActive(u.is_active);
+    setErrorMsg(null);
+    setModalOpen(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setSubmitting(true);
+
     try {
-      await api.patch(`/api/admin/users/${id}/suspend`);
+      if (editingUser) {
+        const payload: any = { name, email, phone, role, is_active: isActive };
+        if (password.trim()) payload.password = password.trim();
+        await concertApi.updateUser(editingUser.id, payload);
+        setSuccessMsg(`User "${email}" berhasil diperbarui.`);
+      } else {
+        await concertApi.createUser({ name, email, phone, role, password });
+        setSuccessMsg(`User "${email}" (${role}) berhasil dibuat.`);
+      }
+      setModalOpen(false);
+      await fetchUsers();
     } catch (err) {
-      console.warn('API suspend error, updating locally:', err);
+      setErrorMsg(extractErrorMessage(err, 'Gagal menyimpan data user'));
+    } finally {
+      setSubmitting(false);
     }
-    setUsers(users.map((u) => (u.id === id ? { ...u, status: 'suspended' } : u)));
   };
 
-  const handleBan = (id: string) => {
-    setUsers(users.map((u) => (u.id === id ? { ...u, status: 'banned' } : u)));
-  };
-
-  const handleActivate = async (id: string) => {
+  const handleSuspend = async (u: UserRecord) => {
+    setErrorMsg(null);
+    setSuccessMsg(null);
     try {
-      await api.patch(`/api/admin/users/${id}/activate`);
+      await concertApi.suspendUser(u.id);
+      setSuccessMsg(`User "${u.email}" dinonaktifkan.`);
+      await fetchUsers();
     } catch (err) {
-      console.warn('API activate error, updating locally:', err);
+      setErrorMsg(extractErrorMessage(err, 'Gagal menonaktifkan user'));
     }
-    setUsers(users.map((u) => (u.id === id ? { ...u, status: 'active' } : u)));
   };
+
+  const handleActivate = async (u: UserRecord) => {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      await concertApi.activateUser(u.id);
+      setSuccessMsg(`User "${u.email}" diaktifkan.`);
+      await fetchUsers();
+    } catch (err) {
+      setErrorMsg(extractErrorMessage(err, 'Gagal mengaktifkan user'));
+    }
+  };
+
+  const handleDelete = async (u: UserRecord) => {
+    if (!window.confirm(`Yakin ingin menghapus akun "${u.email}"?`)) return;
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      await concertApi.deleteUser(u.id);
+      setSuccessMsg(`User "${u.email}" berhasil dihapus.`);
+      await fetchUsers();
+    } catch (err) {
+      setErrorMsg(extractErrorMessage(err, 'Gagal menghapus user'));
+    }
+  };
+
+  const filteredUsers = users.filter((u) => {
+    const matchRole = selectedRole === 'ALL' || u.role === selectedRole;
+    const matchStatus =
+      selectedStatus === 'ALL' ||
+      (selectedStatus === 'active' && u.is_active) ||
+      (selectedStatus === 'suspended' && !u.is_active);
+    return matchRole && matchStatus;
+  });
 
   return (
-    <div style={{ maxWidth: 1200, margin: '0 auto', padding: '2rem 1.25rem' }}>
-      <h2 style={{ marginBottom: 20 }}>User Management</h2>
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 24 }}>
+    <div style={{ maxWidth: 1240, margin: '0 auto', padding: '1.5rem 1.25rem 4rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14, marginBottom: 20 }}>
         <div>
-          <label style={{ color: '#94a3b8', fontSize: 13, display: 'block', marginBottom: 8 }}>Filter by Role</label>
-          <select
-            value={selectedRole}
-            onChange={(e) => setSelectedRole(e.target.value as any)}
-            style={{ width: '100%', padding: '0.5rem', borderRadius: 6, border: '1px solid #334155', background: '#1e293b', color: '#e2e8f0' }}
-          >
-            <option value="all">All Roles</option>
-            <option value="customer">Customers</option>
-            <option value="organizer">Organizers</option>
-            <option value="admin">Admins</option>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+            <span className="badge badge-yellow" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <ShieldCheck size={13} /> KHUSUS SUPERADMIN
+            </span>
+          </div>
+          <h1 style={{ margin: 0, fontSize: '1.85rem', fontWeight: 900, color: 'var(--text-main)' }}>
+            User Management
+          </h1>
+          <p style={{ margin: '4px 0 0', color: 'var(--text-muted)', fontSize: '0.92rem' }}>
+            Kelola akun Superadmin, Admin, dan Pembeli. Admin biasa tidak dapat mengakses halaman ini.
+          </p>
+        </div>
+
+        <button className="btn btn-primary" onClick={openCreateModal} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          <Plus size={18} /> Tambah User / Admin
+        </button>
+      </div>
+
+      {errorMsg && (
+        <div className="concertix-card" style={{ padding: '0.85rem 1.25rem', marginBottom: 16, background: 'var(--danger-bg)', color: 'var(--danger)', border: '1px solid rgba(239,68,68,0.3)', fontWeight: 600 }}>
+          {errorMsg}
+        </div>
+      )}
+
+      {successMsg && (
+        <div className="concertix-card" style={{ padding: '0.85rem 1.25rem', marginBottom: 16, background: 'var(--success-bg)', color: 'var(--success)', border: '1px solid rgba(16,185,129,0.3)', fontWeight: 600 }}>
+          {successMsg}
+        </div>
+      )}
+
+      <div className="concertix-card" style={{ padding: '1.25rem', marginBottom: 20, background: 'var(--bg-card)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
+        <div>
+          <label className="form-label">Filter Role</label>
+          <select className="form-control" value={selectedRole} onChange={(e) => setSelectedRole(e.target.value as any)}>
+            <option value="ALL">Semua Role</option>
+            <option value="SUPERADMIN">SUPERADMIN</option>
+            <option value="ADMIN">ADMIN</option>
+            <option value="USER">USER (Pembeli)</option>
           </select>
         </div>
 
         <div>
-          <label style={{ color: '#94a3b8', fontSize: 13, display: 'block', marginBottom: 8 }}>Filter by Status</label>
-          <select
-            value={selectedStatus}
-            onChange={(e) => setSelectedStatus(e.target.value as any)}
-            style={{ width: '100%', padding: '0.5rem', borderRadius: 6, border: '1px solid #334155', background: '#1e293b', color: '#e2e8f0' }}
-          >
-            <option value="all">All Status</option>
-            <option value="active">Active</option>
-            <option value="suspended">Suspended</option>
-            <option value="banned">Banned</option>
+          <label className="form-label">Filter Status</label>
+          <select className="form-control" value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value as any)}>
+            <option value="ALL">Semua Status</option>
+            <option value="active">Aktif</option>
+            <option value="suspended">Nonaktif / Suspended</option>
           </select>
         </div>
       </div>
 
-      <div style={{ overflowX: 'auto' }}>
+      <div className="concertix-card" style={{ overflowX: 'auto', background: 'var(--bg-card)' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
-            <tr style={{ borderBottom: '1px solid #334155' }}>
-              <th style={{ padding: 12, textAlign: 'left', color: '#94a3b8', fontWeight: 600 }}>Name</th>
-              <th style={{ padding: 12, textAlign: 'left', color: '#94a3b8', fontWeight: 600 }}>Email</th>
-              <th style={{ padding: 12, textAlign: 'left', color: '#94a3b8', fontWeight: 600 }}>Role</th>
-              <th style={{ padding: 12, textAlign: 'left', color: '#94a3b8', fontWeight: 600 }}>Status</th>
-              <th style={{ padding: 12, textAlign: 'left', color: '#94a3b8', fontWeight: 600 }}>Registered</th>
-              <th style={{ padding: 12, textAlign: 'center', color: '#94a3b8', fontWeight: 600 }}>Actions</th>
+            <tr style={{ borderBottom: '1.5px solid var(--border-light)', textAlign: 'left' }}>
+              <th style={{ padding: '14px 16px', fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Nama</th>
+              <th style={{ padding: '14px 16px', fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Email & Telepon</th>
+              <th style={{ padding: '14px 16px', fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Role</th>
+              <th style={{ padding: '14px 16px', fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Status</th>
+              <th style={{ padding: '14px 16px', fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Terdaftar</th>
+              <th style={{ padding: '14px 16px', fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', textAlign: 'right' }}>Aksi</th>
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={6} style={{ padding: 24, textAlign: 'center', color: '#94a3b8' }}>
+                <td colSpan={6} style={{ padding: 28, textAlign: 'center', color: 'var(--text-muted)' }}>
                   Memuat data user dari database...
                 </td>
               </tr>
             ) : filteredUsers.length === 0 ? (
               <tr>
-                <td colSpan={6} style={{ padding: 24, textAlign: 'center', color: '#94a3b8' }}>
-                  Tidak ada user yang ditemukan.
+                <td colSpan={6} style={{ padding: 28, textAlign: 'center', color: 'var(--text-muted)' }}>
+                  <Users size={32} style={{ margin: '0 auto 8px', opacity: 0.4 }} />
+                  <div>Tidak ada user yang ditemukan.</div>
                 </td>
               </tr>
             ) : (
-              filteredUsers.map((user) => (
-              <tr key={user.id} style={{ borderBottom: '1px solid #334155' }}>
-                <td style={{ padding: 12, color: '#e2e8f0' }}>{user.name}</td>
-                <td style={{ padding: 12, color: '#cbd5e1', fontSize: 13 }}>{user.email}</td>
-                <td style={{ padding: 12 }}>
-                  <span
-                    style={{
-                      padding: '0.25rem 0.75rem',
-                      borderRadius: 4,
-                      background: user.role === 'admin' ? 'rgba(168,85,247,0.15)' : user.role === 'organizer' ? 'rgba(59,130,246,0.15)' : 'rgba(107,114,128,0.15)',
-                      color: user.role === 'admin' ? '#a855f7' : user.role === 'organizer' ? '#3b82f6' : '#9ca3af',
-                      fontSize: 12,
-                      fontWeight: 600,
-                    }}
-                  >
-                    {user.role}
-                  </span>
-                </td>
-                <td style={{ padding: 12 }}>
-                  <span
-                    style={{
-                      padding: '0.25rem 0.75rem',
-                      borderRadius: 4,
-                      background:
-                        user.status === 'active'
-                          ? 'rgba(16,185,129,0.15)'
-                          : user.status === 'suspended'
-                            ? 'rgba(249,115,22,0.15)'
-                            : 'rgba(239,68,68,0.15)',
-                      color: user.status === 'active' ? '#10b981' : user.status === 'suspended' ? '#f97316' : '#ef4444',
-                      fontSize: 12,
-                      fontWeight: 600,
-                    }}
-                  >
-                    {user.status}
-                  </span>
-                </td>
-                <td style={{ padding: 12, color: '#cbd5e1', fontSize: 13 }}>{user.registeredAt}</td>
-                <td style={{ padding: 12, textAlign: 'center' }}>
-                  <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
-                    {user.status === 'active' && (
-                      <>
-                        <button
-                          onClick={() => handleSuspend(user.id)}
-                          style={{ padding: '0.5rem', border: 'none', background: 'transparent', color: '#f97316', cursor: 'pointer' }}
-                          title="Suspend"
-                        >
-                          <Ban size={16} />
-                        </button>
-                      </>
-                    )}
-                    {user.status === 'suspended' && (
-                      <button
-                        onClick={() => handleActivate(user.id)}
-                        style={{ padding: '0.5rem', border: 'none', background: 'transparent', color: '#10b981', cursor: 'pointer' }}
-                        title="Activate"
-                      >
-                        <Shield size={16} />
+              filteredUsers.map((u) => (
+                <tr key={u.id} style={{ borderBottom: '1px solid var(--border-light)' }}>
+                  <td style={{ padding: '14px 16px', fontWeight: 700, color: 'var(--text-main)' }}>{u.name}</td>
+                  <td style={{ padding: '14px 16px' }}>
+                    <div style={{ fontSize: '0.9rem', color: 'var(--text-main)' }}>{u.email}</div>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{u.phone || '-'}</div>
+                  </td>
+                  <td style={{ padding: '14px 16px' }}>
+                    <span className={`badge ${u.role === 'SUPERADMIN' ? 'badge-yellow' : u.role === 'ADMIN' ? 'badge-blue' : 'badge-green'}`}>
+                      {u.role}
+                    </span>
+                  </td>
+                  <td style={{ padding: '14px 16px' }}>
+                    <span className={`badge ${u.is_active ? 'badge-green' : 'badge-red'}`}>
+                      {u.is_active ? 'Aktif' : 'Nonaktif'}
+                    </span>
+                  </td>
+                  <td style={{ padding: '14px 16px', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                    {formatDateID(u.created_at)}
+                  </td>
+                  <td style={{ padding: '14px 16px', textAlign: 'right' }}>
+                    <div style={{ display: 'inline-flex', gap: 6 }}>
+                      <button className="btn btn-secondary btn-sm" onClick={() => openEditModal(u)} title="Edit User">
+                        <Pencil size={14} />
                       </button>
-                    )}
-                    <button
-                      onClick={() => handleBan(user.id)}
-                      style={{ padding: '0.5rem', border: 'none', background: 'transparent', color: '#ef4444', cursor: 'pointer' }}
-                      title="Ban"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            )))}
+                      {u.is_active ? (
+                        <button
+                          className="btn btn-sm"
+                          style={{ background: '#fff7ed', color: '#ea580c' }}
+                          onClick={() => handleSuspend(u)}
+                          title="Nonaktifkan User"
+                        >
+                          <Ban size={14} />
+                        </button>
+                      ) : (
+                        <button
+                          className="btn btn-sm"
+                          style={{ background: 'var(--success-bg)', color: 'var(--success)' }}
+                          onClick={() => handleActivate(u)}
+                          title="Aktifkan User"
+                        >
+                          <CheckCircle2 size={14} />
+                        </button>
+                      )}
+                      <button
+                        className="btn btn-sm"
+                        style={{ background: 'var(--danger-bg)', color: 'var(--danger)' }}
+                        onClick={() => handleDelete(u)}
+                        title="Hapus User"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
+
+      {modalOpen &&
+        createPortal(
+          <div
+            style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1200, padding: '24px 16px', overflowY: 'auto' }}
+            onClick={() => setModalOpen(false)}
+          >
+            <div className="concertix-card" style={{ width: '100%', maxWidth: 500, margin: 'auto', padding: '1.75rem', background: 'var(--bg-card)', maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <h2 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 800 }}>
+                {editingUser ? 'Edit Akun User' : 'Tambah Akun User / Admin'}
+              </h2>
+              <button type="button" onClick={() => setModalOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div>
+                <label className="form-label">Nama Lengkap *</label>
+                <input type="text" required className="form-control" value={name} onChange={(e) => setName(e.target.value)} />
+              </div>
+
+              <div>
+                <label className="form-label">Email *</label>
+                <input type="email" required className="form-control" value={email} onChange={(e) => setEmail(e.target.value)} />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <div>
+                  <label className="form-label">Role *</label>
+                  <select className="form-control" value={role} onChange={(e) => setRole(e.target.value as any)}>
+                    <option value="ADMIN">ADMIN</option>
+                    <option value="USER">USER (Pembeli)</option>
+                    <option value="SUPERADMIN">SUPERADMIN</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="form-label">No. Telepon</label>
+                  <input type="text" className="form-control" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                </div>
+              </div>
+
+              <div>
+                <label className="form-label">
+                  {editingUser ? 'Password Baru (kosongkan jika tidak diubah)' : 'Password *'}
+                </label>
+                <input
+                  type="password"
+                  required={!editingUser}
+                  minLength={editingUser ? 0 : 6}
+                  className="form-control"
+                  placeholder="Minimal 6 karakter"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
+
+              {editingUser && (
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.9rem', fontWeight: 600 }}>
+                  <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
+                  Akun Aktif
+                </label>
+              )}
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 8 }}>
+                <button type="button" className="btn btn-secondary" onClick={() => setModalOpen(false)}>Batal</button>
+                <button type="submit" className="btn btn-primary" disabled={submitting}>
+                  {submitting ? 'Menyimpan...' : editingUser ? 'Simpan Perubahan' : 'Buat Akun'}
+                </button>
+              </div>
+            </form>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
+
+export default AdminUserManagement;

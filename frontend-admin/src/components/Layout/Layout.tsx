@@ -1,30 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from '../Sidebar/Sidebar';
-import { Bell, Search, Clock } from 'lucide-react';
+import { Clock, Shield } from 'lucide-react';
 import { animate, createTimer } from 'animejs';
+import { useAuth } from '../../context/AuthContext';
 import './Layout.css';
 
 export function Layout() {
   const location = useLocation();
+  const { user } = useAuth();
   const mainRef = useRef<HTMLElement | null>(null);
-  const bellRef = useRef<HTMLButtonElement | null>(null);
   const pulseRef = useRef<HTMLSpanElement | null>(null);
   const [timeString, setTimeString] = useState(() => new Date().toLocaleTimeString('id-ID'));
 
-  // Smooth Anime.js page transition whenever route changes
   useEffect(() => {
     if (mainRef.current) {
       animate(mainRef.current.children, {
         opacity: [0, 1],
-        translateY: [18, 0],
-        duration: 550,
+        duration: 350,
         ease: 'outExpo',
       });
     }
   }, [location.pathname]);
 
-  // Live Anime.js timer clock & pulse indicator in Topbar
   useEffect(() => {
     if (pulseRef.current) {
       animate(pulseRef.current, {
@@ -48,34 +46,24 @@ export function Layout() {
       try {
         if (typeof (timer as any).pause === 'function') (timer as any).pause();
       } catch {
-        // safe
+        return;
       }
     };
   }, []);
-
-  const handleBellClick = () => {
-    if (bellRef.current) {
-      animate(bellRef.current, {
-        rotate: [0, -18, 18, -12, 12, 0],
-        scale: [1, 1.15, 1],
-        duration: 600,
-        ease: 'outQuad',
-      });
-    }
-  };
 
   return (
     <div className="layout">
       <Sidebar />
       <div className="main-wrapper">
         <header className="topbar glass">
-          <div className="search-bar">
-            <Search size={20} className="text-muted" />
-            <input type="text" placeholder="Search anything..." />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Shield size={18} color="var(--blue-700)" />
+            <span style={{ fontWeight: 800, color: 'var(--text-main)', fontSize: '0.95rem' }}>
+              Panel Manajemen Concertix
+            </span>
           </div>
-          
+
           <div className="topbar-actions">
-            {/* Live Console Clock Pill */}
             <div
               style={{
                 display: 'inline-flex',
@@ -115,20 +103,16 @@ export function Layout() {
               <span style={{ fontVariantNumeric: 'tabular-nums' }}>{timeString}</span>
             </div>
 
-            <button ref={bellRef} onClick={handleBellClick} className="icon-btn" title="Notifikasi">
-              <Bell size={20} />
-              <span className="badge-dot"></span>
-            </button>
             <div className="user-profile">
-              <div className="avatar">A</div>
+              <div className="avatar">{user?.name?.charAt(0).toUpperCase() || 'A'}</div>
               <div className="user-info">
-                <span className="user-name">Admin</span>
-                <span className="user-role">Super Admin</span>
+                <span className="user-name">{user?.name || 'Admin'}</span>
+                <span className="user-role">{user?.role || 'ADMIN'}</span>
               </div>
             </div>
           </div>
         </header>
-        
+
         <main ref={mainRef} className="main-content">
           <Outlet />
         </main>

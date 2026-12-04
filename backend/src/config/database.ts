@@ -1,7 +1,6 @@
 import mysql from 'mysql2/promise';
 import { env } from './env';
 
-// Connection pool - reuse connections untuk performa optimal
 const pool = mysql.createPool({
   uri: env.DATABASE_URL,
   waitForConnections: true,

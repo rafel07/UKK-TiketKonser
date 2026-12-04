@@ -19,7 +19,6 @@ export const getAllCategories = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    // Optional filter by eventId query param: /api/categories?eventId=1
     const eventId = req.query.eventId ? parseInt(req.query.eventId as string, 10) : undefined;
     const categories = await getAllCategoriesService(eventId);
     sendSuccess(res, 'Daftar kategori tiket berhasil diambil', categories);
@@ -35,7 +34,10 @@ export const getCategoryById = async (
 ): Promise<void> => {
   try {
     const id = parseId(req.params.id);
-    if (!id) { res.status(400).json({ success: false, message: 'ID kategori tidak valid' }); return; }
+    if (!id) {
+      res.status(400).json({ success: false, message: 'ID kategori tidak valid' });
+      return;
+    }
     const category = await getCategoryByIdService(id);
     sendSuccess(res, 'Detail kategori tiket berhasil diambil', category);
   } catch (error) {
@@ -49,7 +51,12 @@ export const createCategory = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const category = await createCategoryService(req.body);
+    const category = await createCategoryService(req.body, {
+      userId: req.user?.userId,
+      email: req.user?.email,
+      role: req.user?.role,
+      ipAddress: req.ip,
+    });
     sendCreated(res, 'Kategori tiket berhasil dibuat', category);
   } catch (error) {
     next(error);
@@ -63,8 +70,16 @@ export const updateCategory = async (
 ): Promise<void> => {
   try {
     const id = parseId(req.params.id);
-    if (!id) { res.status(400).json({ success: false, message: 'ID kategori tidak valid' }); return; }
-    const category = await updateCategoryService(id, req.body);
+    if (!id) {
+      res.status(400).json({ success: false, message: 'ID kategori tidak valid' });
+      return;
+    }
+    const category = await updateCategoryService(id, req.body, {
+      userId: req.user?.userId,
+      email: req.user?.email,
+      role: req.user?.role,
+      ipAddress: req.ip,
+    });
     sendSuccess(res, 'Kategori tiket berhasil diperbarui', category);
   } catch (error) {
     next(error);
@@ -78,8 +93,16 @@ export const deleteCategory = async (
 ): Promise<void> => {
   try {
     const id = parseId(req.params.id);
-    if (!id) { res.status(400).json({ success: false, message: 'ID kategori tidak valid' }); return; }
-    await deleteCategoryService(id);
+    if (!id) {
+      res.status(400).json({ success: false, message: 'ID kategori tidak valid' });
+      return;
+    }
+    await deleteCategoryService(id, {
+      userId: req.user?.userId,
+      email: req.user?.email,
+      role: req.user?.role,
+      ipAddress: req.ip,
+    });
     sendSuccess(res, 'Kategori tiket berhasil dihapus');
   } catch (error) {
     next(error);

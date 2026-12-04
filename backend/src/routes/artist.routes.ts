@@ -13,19 +13,10 @@ import { createArtistSchema, updateArtistSchema } from '../schemas/artist.schema
 
 const router = Router();
 
-// GET /api/artists — Public
 router.get('/', getAllArtists);
-
-// GET /api/artists/:id — Public
 router.get('/:id', getArtistById);
-
-// POST /api/artists — Admin only
-router.post('/', authenticate, authorize('ADMIN'), validate(createArtistSchema), createArtist);
-
-// PUT /api/artists/:id — Admin only
-router.put('/:id', authenticate, authorize('ADMIN'), validate(updateArtistSchema), updateArtist);
-
-// DELETE /api/artists/:id — Admin only
-router.delete('/:id', authenticate, authorize('ADMIN'), deleteArtist);
+router.post('/', authenticate, authorize('ADMIN', 'SUPERADMIN'), validate(createArtistSchema), createArtist);
+router.put('/:id', authenticate, authorize('ADMIN', 'SUPERADMIN'), validate(updateArtistSchema), updateArtist);
+router.delete('/:id', authenticate, authorize('ADMIN', 'SUPERADMIN'), deleteArtist);
 
 export default router;

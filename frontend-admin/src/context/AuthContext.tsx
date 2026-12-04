@@ -1,14 +1,14 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import { api } from '../services/api';
 
-export type UserRole = 'USER' | 'PETUGAS' | 'ADMIN';
+export type UserRole = 'SUPERADMIN' | 'ADMIN' | 'USER';
 
 export interface User {
-  id: string | number;
+  id: number;
   name: string;
   email: string;
   role: UserRole;
-  phone?: string;
+  phone?: string | null;
 }
 
 interface AuthContextType {
@@ -16,8 +16,9 @@ interface AuthContextType {
   token: string | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<User>;
-  register: (name: string, email: string, password: string) => Promise<User>;
+  register: (name: string, email: string, password: string, phone?: string) => Promise<void>;
   logout: () => Promise<void>;
+  refreshUser: () => Promise<void>;
   redirectUserByRole: (roleUser?: User | null, redirectTarget?: string | null) => string;
 }
 
@@ -25,53 +26,37 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const normalizeRole = (roleString?: string): UserRole => {
   const upper = (roleString || '').toUpperCase();
+  if (upper === 'SUPERADMIN') return 'SUPERADMIN';
   if (upper === 'ADMIN') return 'ADMIN';
-  if (upper === 'PETUGAS' || upper === 'STAFF') return 'PETUGAS';
   return 'USER';
 };
 
-/**
- * Validasi dan tentukan redirect tujuan berdasarkan peran dan parameter redirect intent.
- * Mencegah Open-Redirect: Hanya mengizinkan path internal TixY (/...).
- */
 export const resolveRoleRedirect = (user: User | null, redirectParam?: string | null): string => {
   if (!user) return '/login';
 
-  const defaultPath = user.role === 'ADMIN' ? '/admin' : user.role === 'PETUGAS' ? '/staff' : '/dashboard';
+  const defaultPath = user.role === 'SUPERADMIN' || user.role === 'ADMIN' ? '/admin' : '/home';
 
   if (!redirectParam) return defaultPath;
 
-  // Cek open-redirect vulnerability: path harus diawali '/' tunggal dan bukan '//' atau 'http'
-  const isSafeInternal = redirectParam.startsWith('/') && !redirectParam.startsWith('//') && !redirectParam.includes('://');
+  const isSafeInternal =
+    redirectParam.startsWith('/') && !redirectParam.startsWith('//') && !redirectParam.includes('://');
   if (!isSafeInternal) return defaultPath;
 
-  // Validasi izin peran terhadap target redirect
   if (user.role === 'USER') {
-    // User tidak boleh ke /admin atau /staff
-    if (redirectParam.startsWith('/admin') || redirectParam.startsWith('/staff')) {
-      return '/dashboard';
-    }
-    return redirectParam;
-  }
-
-  if (user.role === 'PETUGAS') {
-    // Petugas tidak boleh ke /admin
     if (redirectParam.startsWith('/admin')) {
-      return '/staff';
-    }
-    // Jika user dashboard diminta petugas, arahkan ke staff
-    if (redirectParam === '/dashboard') {
-      return '/staff';
+      return '/home';
     }
     return redirectParam;
   }
 
   if (user.role === 'ADMIN') {
-    // Admin diperbolehkan ke /admin atau path admin lain
+    if (redirectParam === '/admin/users' || redirectParam === '/admin/logs') {
+      return '/admin';
+    }
     return redirectParam;
   }
 
-  return defaultPath;
+  return redirectParam;
 };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -79,65 +64,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(localStorage.getItem('tixy_token'));
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  // Bootstrap session saat app dibuka (GET /api/auth/me)
+  const fetchMe = async () => {
+    const savedToken = localStorage.getItem('tixy_token');
+    if (!savedToken) {
+      setUser(null);
+      setToken(null);
+      setIsLoading(false);
+      return;
+    }
+
+    try {
+      const res = await api.get('/api/auth/me');
+      if (res.data?.success && res.data?.data) {
+        const u = res.data.data;
+        const normalized: User = {
+          id: Number(u.id),
+          name: u.name,
+          email: u.email,
+          role: normalizeRole(u.role),
+          phone: u.phone,
+        };
+        setUser(normalized);
+        setToken(savedToken);
+        localStorage.setItem('tixy_user', JSON.stringify(normalized));
+      } else {
+        throw new Error('Sesi tidak valid');
+      }
+    } catch {
+      setUser(null);
+      setToken(null);
+      localStorage.removeItem('tixy_token');
+      localStorage.removeItem('tixy_user');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   useEffect(() => {
-    let isMounted = true;
-
-    const bootstrapAuth = async () => {
-      const savedToken = localStorage.getItem('tixy_token');
-      if (!savedToken) {
-        if (isMounted) setIsLoading(false);
-        return;
-      }
-
-      try {
-        // Cek ke backend riil
-        const res = await api.get('/api/auth/me');
-        if (res.data?.success && res.data?.data) {
-          const u = res.data.data;
-          const normalized: User = {
-            id: u.id,
-            name: u.name,
-            email: u.email,
-            role: normalizeRole(u.role),
-            phone: u.phone,
-          };
-          if (isMounted) {
-            setUser(normalized);
-            setToken(savedToken);
-            localStorage.setItem('tixy_user', JSON.stringify(normalized));
-          }
-        } else {
-          throw new Error('Sesi tidak valid');
-        }
-      } catch (err) {
-        if (isMounted) {
-          setUser(null);
-          setToken(null);
-        }
-        localStorage.removeItem('tixy_token');
-        localStorage.removeItem('tixy_user');
-      } finally {
-        if (isMounted) setIsLoading(false);
-      }
-    };
-
-    bootstrapAuth();
-
-    return () => {
-      isMounted = false;
-    };
+    void fetchMe();
   }, []);
 
   const login = async (email: string, pass: string): Promise<User> => {
     setIsLoading(true);
-
     try {
       const res = await api.post('/api/auth/login', { email, password: pass });
       if (res.data?.success && res.data?.data) {
         const { token: receivedToken, user: rawUser } = res.data.data;
         const normalizedUser: User = {
-          id: rawUser.id,
+          id: Number(rawUser.id),
           name: rawUser.name,
           email: rawUser.email,
           role: normalizeRole(rawUser.role),
@@ -159,16 +133,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const register = async (name: string, email: string, pass: string): Promise<User> => {
+  const register = async (name: string, email: string, pass: string, phone?: string): Promise<void> => {
     setIsLoading(true);
-
     try {
-      const res = await api.post('/api/auth/register', { name, email, password: pass });
-      
-      if (res.data?.success) {
-        return await login(email, pass);
+      const res = await api.post('/api/auth/register', { name, email, password: pass, phone });
+      if (!res.data?.success) {
+        throw new Error('Respons registrasi dari server tidak valid');
       }
-      throw new Error('Respons registrasi dari server tidak valid');
+      setIsLoading(false);
     } catch (backendError: any) {
       setIsLoading(false);
       const errorMsg = backendError.response?.data?.message || backendError.message || 'Registrasi gagal';
@@ -189,6 +161,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const refreshUser = async (): Promise<void> => {
+    await fetchMe();
+  };
+
   const redirectUserByRole = (roleUser?: User | null, redirectTarget?: string | null): string => {
     return resolveRoleRedirect(roleUser !== undefined ? roleUser : user, redirectTarget);
   };
@@ -202,6 +178,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         register,
         logout,
+        refreshUser,
         redirectUserByRole,
       }}
     >

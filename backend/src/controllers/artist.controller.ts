@@ -45,7 +45,12 @@ export const createArtist = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const artist = await createArtistService(req.body);
+    const artist = await createArtistService(req.body, {
+      userId: req.user?.userId,
+      email: req.user?.email,
+      role: req.user?.role,
+      ipAddress: req.ip,
+    });
     sendCreated(res, 'Artis berhasil ditambahkan', artist);
   } catch (error) {
     next(error);
@@ -63,7 +68,12 @@ export const updateArtist = async (
       res.status(400).json({ success: false, message: 'ID artis tidak valid' });
       return;
     }
-    const artist = await updateArtistService(id, req.body);
+    const artist = await updateArtistService(id, req.body, {
+      userId: req.user?.userId,
+      email: req.user?.email,
+      role: req.user?.role,
+      ipAddress: req.ip,
+    });
     sendSuccess(res, 'Artis berhasil diperbarui', artist);
   } catch (error) {
     next(error);
@@ -81,7 +91,12 @@ export const deleteArtist = async (
       res.status(400).json({ success: false, message: 'ID artis tidak valid' });
       return;
     }
-    await deleteArtistService(id);
+    await deleteArtistService(id, {
+      userId: req.user?.userId,
+      email: req.user?.email,
+      role: req.user?.role,
+      ipAddress: req.ip,
+    });
     sendSuccess(res, 'Artis berhasil dihapus');
   } catch (error) {
     next(error);

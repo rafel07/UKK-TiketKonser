@@ -7,26 +7,23 @@ export const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 10000,
+  timeout: 15000,
 });
 
-// Request interceptor: otomatis sertakan JWT token
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('tixy_token');
-  if (token && config.headers) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-}, (error) => Promise.reject(error));
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('tixy_token');
+    if (token && config.headers) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 
-// Response interceptor: tangani 401 dan clear auth jika perlu
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      // Sesi kadaluarsa
-      console.warn('Session expired or unauthorized');
-    }
     return Promise.reject(error);
   }
 );

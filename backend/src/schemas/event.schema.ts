@@ -1,71 +1,50 @@
 import { z } from 'zod';
 
+const validDateString = z
+  .string({ required_error: 'Tanggal event wajib diisi' })
+  .refine((val) => !isNaN(Date.parse(val)), {
+    message: 'Format tanggal event tidak valid',
+  });
+
 export const createEventSchema = z.object({
   title: z
     .string({ required_error: 'Judul event wajib diisi' })
     .min(3, 'Judul minimal 3 karakter')
     .max(200, 'Judul maksimal 200 karakter')
     .trim(),
-  description: z
-    .string()
-    .max(10000, 'Deskripsi terlalu panjang')
-    .trim()
-    .optional()
-    .nullable(),
+  description: z.string().max(10000).trim().optional().nullable(),
   location: z
     .string({ required_error: 'Lokasi wajib diisi' })
     .min(3, 'Lokasi minimal 3 karakter')
     .max(255, 'Lokasi maksimal 255 karakter')
     .trim(),
-  eventDate: z
-    .string({ required_error: 'Tanggal event wajib diisi' })
-    .datetime({ message: 'Format tanggal tidak valid, gunakan ISO 8601 (contoh: 2026-09-20T19:00:00.000Z)' }),
-  image: z
-    .string()
-    .url('Format URL gambar tidak valid')
-    .max(500, 'URL terlalu panjang')
-    .optional()
-    .nullable(),
-  artistId: z
-    .number({ required_error: 'ID artis wajib diisi', invalid_type_error: 'ID artis harus berupa angka' })
+  city: z.string().max(100).trim().optional().nullable(),
+  category: z.string().max(100).trim().optional().nullable(),
+  genre: z.string().max(100).trim().optional().nullable(),
+  eventDate: validDateString,
+  image: z.string().max(500).trim().optional().nullable(),
+  artistId: z.coerce
+    .number({ required_error: 'Artis wajib dipilih', invalid_type_error: 'ID artis harus berupa angka' })
     .int()
     .positive('ID artis harus bilangan positif'),
+  saleStatus: z.enum(['OPEN', 'CLOSED']).optional(),
 });
 
 export const updateEventSchema = z.object({
-  title: z
-    .string()
-    .min(3, 'Judul minimal 3 karakter')
-    .max(200, 'Judul maksimal 200 karakter')
-    .trim()
-    .optional(),
-  description: z
-    .string()
-    .max(10000, 'Deskripsi terlalu panjang')
-    .trim()
-    .optional()
-    .nullable(),
-  location: z
-    .string()
-    .min(3, 'Lokasi minimal 3 karakter')
-    .max(255, 'Lokasi maksimal 255 karakter')
-    .trim()
-    .optional(),
+  title: z.string().min(3, 'Judul minimal 3 karakter').max(200).trim().optional(),
+  description: z.string().max(10000).trim().optional().nullable(),
+  location: z.string().min(3, 'Lokasi minimal 3 karakter').max(255).trim().optional(),
+  city: z.string().max(100).trim().optional().nullable(),
+  category: z.string().max(100).trim().optional().nullable(),
+  genre: z.string().max(100).trim().optional().nullable(),
   eventDate: z
     .string()
-    .datetime({ message: 'Format tanggal tidak valid, gunakan ISO 8601' })
+    .refine((val) => !isNaN(Date.parse(val)), { message: 'Format tanggal event tidak valid' })
     .optional(),
-  image: z
-    .string()
-    .url('Format URL gambar tidak valid')
-    .max(500)
-    .optional()
-    .nullable(),
-  artistId: z
-    .number({ invalid_type_error: 'ID artis harus berupa angka' })
-    .int()
-    .positive('ID artis harus bilangan positif')
-    .optional(),
+  image: z.string().max(500).trim().optional().nullable(),
+  artistId: z.coerce.number().int().positive('ID artis harus bilangan positif').optional(),
+  saleStatus: z.enum(['OPEN', 'CLOSED']).optional(),
+  lifecycleStatus: z.enum(['draft', 'published', 'sold_out', 'cancelled', 'finished']).optional(),
 });
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;

@@ -1,106 +1,126 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Search, SlidersHorizontal, MapPin, ArrowRight, Music, Flame, Star } from 'lucide-react';
-import { INITIAL_EVENTS, EVENT_CATEGORIES, CITIES, formatIDR } from '../../services/eventData';
+import { Search, SlidersHorizontal, MapPin, ArrowRight, Music, Calendar, Ticket } from 'lucide-react';
+import {
+  concertApi,
+  formatDateID,
+  formatIDR,
+  type ArtistRecord,
+  type EventRecord,
+} from '../../services/concertApi';
 
 export function EventsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [events, setEvents] = useState<EventRecord[]>([]);
+  const [artists, setArtists] = useState<ArtistRecord[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const [search, setSearch] = useState(searchParams.get('search') || '');
+  const [selectedArtistId, setSelectedArtistId] = useState(searchParams.get('artistId') || 'all');
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || 'all');
-  const [selectedCity, setSelectedCity] = useState(searchParams.get('city') || 'Semua Kota');
-  const [sortBy, setSortBy] = useState<'popular' | 'date' | 'price_asc' | 'price_desc'>('popular');
+  const [sortBy, setSortBy] = useState<'newest' | 'date' | 'price_asc' | 'price_desc'>('newest');
 
-  // Keep query params in sync
   useEffect(() => {
-    const q = searchParams.get('search');
-    const cat = searchParams.get('category');
-    const city = searchParams.get('city');
-    if (q !== null) setSearch(q);
-    if (cat !== null) setSelectedCategory(cat);
-    if (city !== null) setSelectedCity(city);
-  }, [searchParams]);
+    const load = async () => {
+      setLoading(true);
+      try {
+        const [evList, artList] = await Promise.all([
+          concertApi.getEvents(),
+          concertApi.getArtists(),
+        ]);
+        setEvents(evList);
+        setArtists(artList);
+      } catch (err) {
+        console.error('Failed to load events:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    void load();
+  }, []);
+
+  const availableCategories = useMemo(() => {
+    const set = new Set<string>();
+    events.forEach((e) => {
+      if (e.category) set.add(e.category);
+    });
+    return ['all', ...Array.from(set)];
+  }, [events]);
 
   const filteredEvents = useMemo(() => {
-    return INITIAL_EVENTS.filter((event) => {
-      const matchSearch =
-        !search.trim() ||
-        event.title.toLowerCase().includes(search.toLowerCase()) ||
-        event.location.toLowerCase().includes(search.toLowerCase()) ||
-        event.artists.some((a) => a.name.toLowerCase().includes(search.toLowerCase()));
+    return events
+      .filter((event) => {
+        const q = search.trim().toLowerCase();
+        const matchSearch =
+          !q ||
+          event.title.toLowerCase().includes(q) ||
+          event.location.toLowerCase().includes(q) ||
+          (event.city || '').toLowerCase().includes(q) ||
+          (event.artist?.name || '').toLowerCase().includes(q);
 
-      const matchCat =
-        selectedCategory === 'all' ||
-        event.category.toLowerCase() === selectedCategory.toLowerCase() ||
-        event.genre.toLowerCase().includes(selectedCategory.toLowerCase());
+        const matchArtist =
+          selectedArtistId === 'all' || String(event.artist_id) === selectedArtistId;
 
-      const matchCity =
-        selectedCity === 'Semua Kota' ||
-        event.city.toLowerCase() === selectedCity.toLowerCase() ||
-        event.location.toLowerCase().includes(selectedCity.toLowerCase());
+        const matchCat =
+          selectedCategory === 'all' ||
+          (event.category || '').toLowerCase() === selectedCategory.toLowerCase();
 
-      return matchSearch && matchCat && matchCity;
-    }).sort((a, b) => {
-      if (sortBy === 'price_asc') return a.priceStart - b.priceStart;
-      if (sortBy === 'price_desc') return b.priceStart - a.priceStart;
-      if (sortBy === 'date') return new Date(a.date).getTime() - new Date(b.date).getTime();
-      return (b.isPopular ? 1 : 0) - (a.isPopular ? 1 : 0);
-    });
-  }, [search, selectedCategory, selectedCity, sortBy]);
+        return matchSearch && matchArtist && matchCat;
+      })
+      .sort((a, b) => {
+        if (sortBy === 'price_asc') return a.min_price - b.min_price;
+        if (sortBy === 'price_desc') return b.min_price - a.min_price;
+        if (sortBy === 'date') return new Date(a.event_date).getTime() - new Date(b.event_date).getTime();
+        return b.id - a.id;
+      });
+  }, [events, search, selectedArtistId, selectedCategory, sortBy]);
 
   const handleResetFilters = () => {
     setSearch('');
+    setSelectedArtistId('all');
     setSelectedCategory('all');
-    setSelectedCity('Semua Kota');
-    setSortBy('popular');
+    setSortBy('newest');
     setSearchParams({});
   };
 
   return (
     <div style={{ maxWidth: 1320, margin: '0 auto', padding: '2.5rem 1.25rem 5rem' }}>
-      {/* Page Title */}
       <div style={{ marginBottom: '2rem' }}>
         <span className="badge badge-yellow" style={{ marginBottom: 6 }}>
-          JELAJAHI KONSER
+          KATALOG KONSER RESMI
         </span>
-        <h1 style={{ fontSize: '2.4rem', fontWeight: 900, color: 'var(--text-main)', margin: '0 0 6px 0', letterSpacing: '-0.02em' }}>
-          Explore Semua Konser & Festival Musik
+        <h1 style={{ fontSize: '2.2rem', fontWeight: 900, color: 'var(--text-main)', margin: '0 0 6px 0' }}>
+          Semua Event & Konser
         </h1>
         <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '1rem' }}>
-          Temukan tiket konser resmi di seluruh kota di Indonesia dengan jaminan 100% aman dan anti-calo.
+          Pilih event konser yang tersedia di database dan pesan kategori tiket favorit Anda.
         </p>
       </div>
 
-      {/* Filter Card */}
-      <div className="concertix-card" style={{ padding: '1.5rem', marginBottom: '2.5rem', background: 'var(--bg-card)' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr auto', gap: '1rem', alignItems: 'center' }}>
-          {/* Search text */}
+      <div className="concertix-card" style={{ padding: '1.35rem', marginBottom: '2rem', background: 'var(--bg-card)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--bg-card-muted)', borderRadius: 12, padding: '0.65rem 1rem', border: '1px solid var(--border-light)' }}>
             <Search size={18} color="var(--blue-700)" />
             <input
               type="text"
-              placeholder="Cari konser, festival, artis..."
+              placeholder="Cari konser, artist, lokasi..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               style={{ border: 'none', background: 'transparent', outline: 'none', width: '100%', fontSize: '0.9rem', color: 'var(--text-main)' }}
             />
           </div>
 
-          {/* City selector */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--bg-card-muted)', borderRadius: 12, padding: '0.65rem 1rem', border: '1px solid var(--border-light)' }}>
-            <MapPin size={18} color="var(--blue-700)" />
-            <select
-              value={selectedCity}
-              onChange={(e) => setSelectedCity(e.target.value)}
-              style={{ border: 'none', background: 'transparent', outline: 'none', width: '100%', fontSize: '0.9rem', color: 'var(--text-main)', fontWeight: 600 }}
-            >
-              {CITIES.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-          </div>
+          <select
+            className="form-control"
+            value={selectedArtistId}
+            onChange={(e) => setSelectedArtistId(e.target.value)}
+          >
+            <option value="all">Semua Artist</option>
+            {artists.map((a) => (
+              <option key={a.id} value={String(a.id)}>{a.name}</option>
+            ))}
+          </select>
 
-          {/* Sort selector */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--bg-card-muted)', borderRadius: 12, padding: '0.65rem 1rem', border: '1px solid var(--border-light)' }}>
             <SlidersHorizontal size={18} color="var(--blue-700)" />
             <select
@@ -108,112 +128,118 @@ export function EventsPage() {
               onChange={(e) => setSortBy(e.target.value as any)}
               style={{ border: 'none', background: 'transparent', outline: 'none', width: '100%', fontSize: '0.9rem', color: 'var(--text-main)', fontWeight: 600 }}
             >
-              <option value="popular">Paling Populer</option>
+              <option value="newest">Terbaru</option>
               <option value="date">Tanggal Terdekat</option>
               <option value="price_asc">Harga: Terendah</option>
               <option value="price_desc">Harga: Tertinggi</option>
             </select>
           </div>
 
-          {/* Reset btn */}
           <button className="btn btn-secondary btn-sm" onClick={handleResetFilters}>
             Reset Filter
           </button>
         </div>
 
-        {/* Category Pill Buttons */}
-        <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1.25rem', overflowX: 'auto', paddingBottom: 4 }}>
-          {EVENT_CATEGORIES.map((cat) => (
-            <button
-              key={cat.id}
-              className={`tab-btn ${selectedCategory === cat.id ? 'active' : ''}`}
-              onClick={() => setSelectedCategory(cat.id)}
-            >
-              {cat.name}
-            </button>
-          ))}
+        {availableCategories.length > 1 && (
+          <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem', overflowX: 'auto', paddingBottom: 4 }}>
+            {availableCategories.map((cat) => (
+              <button
+                key={cat}
+                className={`tab-btn ${selectedCategory === cat ? 'active' : ''}`}
+                onClick={() => setSelectedCategory(cat)}
+              >
+                {cat === 'all' ? 'Semua Kategori' : cat}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {loading ? (
+        <div className="concertix-card" style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+          Memuat daftar konser...
         </div>
-      </div>
-
-      {/* Events Results Count */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-        <h3 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0 }}>
-          Menampilkan <span style={{ color: 'var(--blue-700)' }}>{filteredEvents.length}</span> Konser & Festival
-        </h3>
-      </div>
-
-      {/* Cards Grid */}
-      {filteredEvents.length === 0 ? (
-        <div className="concertix-card" style={{ padding: '4rem 2rem', textAlign: 'center' }}>
+      ) : filteredEvents.length === 0 ? (
+        <div className="concertix-card" style={{ padding: '4rem 2rem', textAlign: 'center', background: 'var(--bg-card)' }}>
           <Music size={48} color="var(--blue-400)" style={{ margin: '0 auto 1rem' }} />
-          <h3>Tidak Ada Konser yang Sesuai</h3>
+          <h3>Belum Ada Event yang Tersedia</h3>
           <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>
-            Coba kata kunci pencarian lain atau pilih kategori "Semua Kategori".
+            Event yang ditambahkan oleh Admin akan langsung tampil di halaman ini.
           </p>
           <button className="btn btn-primary" onClick={handleResetFilters}>
-            Reset Semua Filter
+            Reset Filter
           </button>
         </div>
       ) : (
         <div className="concertix-event-cards-grid">
-          {filteredEvents.map((event) => (
-            <div key={event.id} className="concertix-event-card">
-              <Link to={`/events/${event.id}`} className="card-poster-wrapper">
-                <img src={event.posterImage} alt={event.title} className="card-poster-img" />
-                <div className="poster-overlay-gradient"></div>
-
-                <div className="poster-badges">
-                  {event.isFeatured && (
-                    <span className="badge badge-yellow">
-                      <Star size={11} /> Featured
+          {filteredEvents.map((ev) => {
+            const totalAvailable = ev.ticketCategories.reduce((sum, c) => sum + Number(c.available || 0), 0);
+            return (
+              <div key={ev.id} className="concertix-event-card">
+                <Link to={`/events/${ev.id}`} className="card-poster-wrapper">
+                  <img
+                    src={ev.image || 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?q=80&w=900&auto=format&fit=crop'}
+                    alt={ev.title}
+                    className="card-poster-img"
+                  />
+                  <div className="poster-overlay-gradient" />
+                  <div className="poster-badges">
+                    <span className={`badge ${ev.sale_status === 'OPEN' && totalAvailable > 0 ? 'badge-green' : 'badge-red'}`}>
+                      {ev.sale_status === 'CLOSED'
+                        ? 'Ditutup'
+                        : totalAvailable > 0
+                          ? `${totalAvailable} Tiket Tersedia`
+                          : 'Habis / Belum Ada Kategori'}
                     </span>
-                  )}
-                  {event.isSellingFast && (
-                    <span className="badge badge-red">
-                      <Flame size={11} /> Menipis
-                    </span>
-                  )}
-                  <span className="badge badge-blue">{event.category}</span>
-                </div>
+                  </div>
+                </Link>
 
-                <div className="poster-date-chip">
-                  <span className="chip-day">{event.dayMonth.day}</span>
-                  <span className="chip-month">{event.dayMonth.month}</span>
-                </div>
-              </Link>
-
-              <div className="card-details-body">
-                <h3 className="card-event-title">
-                  <Link to={`/events/${event.id}`} title={event.title}>
-                    {event.title}
-                  </Link>
-                </h3>
-
-                <div className="card-artist-lineup">
-                  <Music size={14} className="text-blue" />
-                  <span>{event.artists.map((a) => a.name).join(', ')}</span>
-                </div>
-
-                <div className="card-location-row">
-                  <MapPin size={14} className="text-muted" />
-                  <span className="location-name">{event.venueName || event.location}</span>
-                </div>
-
-                <div className="card-divider"></div>
-
-                <div className="card-footer-pricing">
-                  <div className="price-stack">
-                    <span className="price-label">Mulai dari</span>
-                    <span className="price-value">{formatIDR(event.priceStart)}</span>
+                <div className="card-details-body">
+                  <div className="card-category-strip">
+                    <span className="cat-name">{ev.category || 'Concert'}</span>
+                    <span className="dot">&bull;</span>
+                    <span className="genre-name">{ev.artist?.name}</span>
                   </div>
 
-                  <Link to={`/events/${event.id}`} className="btn btn-primary btn-sm card-action-btn">
-                    Beli Tiket <ArrowRight size={15} />
-                  </Link>
+                  <h3 className="card-event-title">
+                    <Link to={`/events/${ev.id}`}>{ev.title}</Link>
+                  </h3>
+
+                  <div className="card-artist-lineup">
+                    <Calendar size={14} className="text-blue" />
+                    <span>{formatDateID(ev.event_date)}</span>
+                  </div>
+
+                  <div className="card-location-row">
+                    <MapPin size={14} className="text-muted" />
+                    <span className="location-name">
+                      {ev.location}
+                      {ev.city ? `, ${ev.city}` : ''}
+                    </span>
+                  </div>
+
+                  <div className="card-divider" />
+
+                  <div className="card-footer-pricing">
+                    <div className="price-stack">
+                      <span className="price-label">Mulai dari</span>
+                      <span className="price-value">
+                        {ev.min_price > 0 ? formatIDR(ev.min_price) : 'Belum diatur'}
+                      </span>
+                    </div>
+
+                    <Link
+                      to={`/events/${ev.id}`}
+                      className="btn btn-primary btn-sm card-action-btn"
+                      style={{ minHeight: 42, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                    >
+                      <Ticket size={15} /> Pilih Tiket <ArrowRight size={14} />
+                    </Link>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
